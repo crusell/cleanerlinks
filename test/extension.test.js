@@ -1,47 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
-for (const runtime of ["chrome", "browser"]) {
-  test(
-    runtime +
-      " Safari fallback only shares a draft with a selected HTTPS dashboard",
-    async () => {
-      const fields = {},
-        opened = [],
-        stored = [];
-      const url = "https://example.com/a?b=1#part";
-      const api = {
-        tabs: {
-          query: async () => [{ url }],
-          create: async (opts) => opened.push(opts.url),
-        },
-        storage: {
-          local: {
-            get: async () => ({}),
-            set: async (data) => stored.push(data.dashboard),
-          },
-        },
-      };
-      await runInNewContext(readFileSync("safari/popup.js", "utf8"), {
-        URL,
-        [runtime]: api,
-        window: { close() {} },
-        document: { querySelector: (key) => (fields[key] ??= {}) },
-      });
-      const submit = () => fields.form.onsubmit({ preventDefault() {} });
-      fields.input.value = "http://manage.example.org";
-      await submit();
-      assert.deepEqual(opened, []);
-      fields.input.value = "https://manage.example.org";
-      await submit();
-      assert.deepEqual(stored, [fields.input.value]);
-      assert.deepEqual(opened, [
-        fields.input.value + "/#url=" + encodeURIComponent(url),
-      ]);
-    },
-  );
-}
 import { createHash } from "node:crypto";
 import { shorten } from "../extension/shorten.js";
 import { extensionOrigin } from "../src/extension.js";
@@ -92,4 +51,48 @@ test("one-click shortening preserves the whole URL and never follows redirects",
     );
   }
   assert.equal(calls, 1);
+});
+import { parsePairing, exchange, createLink } from "../safari/client.js";
+test("Safari pairs to HTTPS and creates only one link without cookies", async () => {
+  const origin = "https://manage.example.net";
+  const code = "pair_" + "a".repeat(43);
+  const access = "safari_" + "b".repeat(43);
+  const pairing = parsePairing("CL1." + btoa(origin) + "." + code);
+  assert.throws(() =>
+    parsePairing("CL1." + btoa("http://insecure.example.net") + "." + code),
+  );
+  assert.throws(() => parsePairing("CL1." + btoa(origin) + ".BAD"));
+  const pair = await exchange(pairing, async (url, o) => {
+    assert.equal(url, origin + "/api/safari/pair");
+    assert.equal(o.credentials, "omit");
+    assert.equal(o.headers.Authorization, "Bearer " + code);
+    return Response.json({ access });
+  });
+  let count = 0;
+  const current = "https://example.net/docs?x=3#part";
+  const result = await createLink(pair, current, async (url, o) => {
+    count++;
+    assert.equal(url, origin + "/api/links");
+    assert.equal(o.credentials, "omit");
+    assert.equal(o.redirect, "error");
+    assert.equal(o.headers.Authorization, "Bearer " + access);
+    assert.deepEqual(JSON.parse(o.body), { url: current });
+    return Response.json({ short: "https://go.example.net/result" });
+  });
+  assert.equal(count, 1);
+  assert.equal(result, "https://go.example.net/result");
+  assert.equal(
+    await createLink(
+      pair,
+      current,
+      async () => new Response(null, { status: 401 }),
+    ),
+    null,
+  );
+  await assert.rejects(
+    createLink(pair, origin, () => {
+      count++;
+    }),
+  );
+  assert.equal(count, 1);
 });

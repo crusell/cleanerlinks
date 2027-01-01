@@ -1,51 +1,45 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><title>CleanerLinks</title>
-  <style>
-    body {
-      font: 14px system-ui;
-      background: #f4f7f5;
-      color: #172e30;
-      width: 280px;
-      padding: 12px;
-    }
-    h1 {
-      font-size: 20px;
-      letter-spacing: -0.6px;
-      margin: 0;
-    }
-    input,
-    button {
-      box-sizing: border-box;
-      font: inherit;
-      width: 100%;
-      margin-top: 8px;
-      padding: 10px;
-      border: 1px solid #c8d6ce;
-      border-radius: 8px;
-    }
-    button {
-      color: white;
-      background: #116254;
-      cursor: pointer;
-    }
-    p {
-      overflow-wrap: anywhere;
-    }
-  </style>
-  <h1>CleanerLinks</h1>
-  <p id="source">Select a web page to shorten.</p>
-  <form>
-    <label
-      >Dashboard address<input
-        type="url"
-        required
-        placeholder="https://manage.example.org"
-    /></label>
-    <button>Review link</button>
-  </form>
-  <p role="status">
-    Use a dashboard you trust. It receives the complete page URL.
-  </p>
-  <script src="popup.js"></script>
+  <head>
+    <meta charset="utf-8" />
+    <title>CleanerLinks</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong
+          ><img
+            alt=""
+            width="24"
+            height="24"
+            src="icon-24.png"
+          />CleanerLinks</strong
+        ><button class="quiet" id="settings">Settings</button>
+      </header>
+      <p role="status">Creating short link…</p>
+      <input id="result" aria-label="Short link" readonly hidden />
+      <button hidden id="copy">Copy link</button>
+      <form hidden>
+        <p>
+          In your dashboard, choose API → Pair Safari. Paste the one-time code
+          below.
+        </p>
+        <label
+          >Pairing code<input
+            type="password"
+            required
+            autocomplete="off"
+            id="code"
+        /></label>
+        <p id="server"></p>
+        <p>
+          Each click sends the full page URL to your paired server and replaces
+          your clipboard.
+        </p>
+        <button id="pair">Pair Safari</button>
+      </form>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
 </html>

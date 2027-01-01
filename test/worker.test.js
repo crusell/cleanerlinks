@@ -304,3 +304,54 @@ test("only the pinned extension can create basic links with a live session", asy
     403,
   );
 });
+test("Safari pairing is single-use, URL-only, revocable and separate from API keys", async () => {
+  const request = (key, path, method = "POST", body) =>
+    call(ORIGIN + "/api/" + path, {
+      method,
+      headers: {
+        Authorization: "Bearer " + key,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+  const issue = async () => {
+    const r = await api("safari", "POST", undefined, other);
+    assert.equal(r.status, 200);
+    return (await r.json()).code.split(".")[2];
+  };
+  const redeem = (code) => request(code, "safari/pair");
+  const code = await issue();
+  const { access } = await (await redeem(code)).json();
+  assert.match(access, /^safari_[\w-]{43}$/);
+  assert.equal((await redeem(code)).status, 401);
+  const url = "https://example.org/page";
+  const send = () => request(access, "links", "POST", { url });
+  const response = await send();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("set-cookie"), null);
+  const { id, short } = await response.json();
+  assert.equal((await call(short)).headers.get("location"), url);
+  assert.equal(
+    (await request(access, "links", "POST", { url, password: "test-password" }))
+      .status,
+    403,
+  );
+  for (const [path, m] of [
+    ["users", "GET"],
+    ["links", "GET"],
+    ["me", "GET"],
+    ["links/" + id, "DELETE"],
+    ["links/" + id + "/stats", "GET"],
+    ["key", "POST"],
+    ["safari", "POST"],
+  ])
+    assert.equal((await request(access, path, m)).status, 403);
+  const { key } = await (await api("key", "POST", undefined, other)).json();
+  assert.equal((await send()).status, 200);
+  assert.equal((await api("safari", "DELETE", undefined, other)).status, 200);
+  assert.equal((await send()).status, 401);
+  assert.equal((await request(key, "links", "GET")).status, 200);
+  const expired = await issue();
+  db.exec("UPDATE sessions SET expires=0 WHERE kind='pair'");
+  assert.equal((await redeem(expired)).status, 401);
+});

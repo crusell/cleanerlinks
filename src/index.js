@@ -131,21 +131,40 @@ async function route(r, e) {
     await limit();
     return auth(r, e, u, q);
   }
-  const bearer = r.headers
-    .get("Authorization")
-    ?.match(/^Bearer ([\w-]{43})$/)?.[1];
+  const authorization = r.headers.get("Authorization");
+  const bearer = authorization?.match(
+    /^Bearer ((?:safari_|pair_)?[\w-]{43})$/,
+  )?.[1];
+  check(authorization === null || bearer, 401);
+  const pairing = bearer?.length === 48 && bearer.startsWith("pair_");
+  const safari = bearer?.length === 50 && bearer.startsWith("safari_");
+  if (pairing) {
+    check(post && p === "/api/safari/pair", 403);
+    await limit();
+    const access = "safari_" + random();
+    const paired = await q(
+      "UPDATE sessions SET kind='safari',hash=?,expires=unixepoch()+? WHERE kind='pair' AND hash=? AND expires>unixepoch() AND uid IN (SELECT id FROM users WHERE role IN ('admin','member')) RETURNING uid",
+      await digest(access),
+      SESSION_SECONDS,
+      await digest(bearer),
+    ).first();
+    check(paired, 401, "Pairing code expired or already used.");
+    return json({ access });
+  }
   const origin = r.headers.get("Origin");
   const quick =
-    post && p === "/api/links" && !bearer && origin === extensionOrigin;
+    post &&
+    p === "/api/links" &&
+    (safari || (!bearer && origin === extensionOrigin));
+  if (safari) check(quick, 403);
   if (!get && !bearer) check(origin === e.ORIGIN || quick, 403);
-  check(!r.headers.has("Authorization") || bearer, 401);
   const token = await digest(
-    (bearer ? "api:" : "") + (bearer || read(r, "session") || ""),
+    safari ? bearer : bearer ? "api:" + bearer : read(r, "session") || "",
   );
   const me = await q(
     "SELECT users.*,sessions.expires AS sessionExpiry FROM users JOIN sessions ON users.id=uid WHERE hash=? AND kind=? AND expires>unixepoch() AND role IN ('admin','member')",
     token,
-    bearer ? "api" : "session",
+    safari ? "safari" : bearer ? "api" : "session",
   ).first();
   if (
     !bearer &&
@@ -208,20 +227,22 @@ async function route(r, e) {
     const headers = {};
     if (
       me &&
-      !bearer &&
+      (!bearer || safari) &&
       me.sessionExpiry < Date.now() / 1000 + SESSION_SECONDS - 86400
     ) {
       const refreshed = await q(
-        "UPDATE sessions SET expires=unixepoch()+? WHERE hash=? AND kind='session' AND expires>unixepoch() RETURNING uid",
+        "UPDATE sessions SET expires=unixepoch()+? WHERE hash=? AND kind=? AND expires>unixepoch() RETURNING uid",
         SESSION_SECONDS,
         token,
+        safari ? "safari" : "session",
       ).first();
       check(refreshed, 401, "Please sign in");
-      headers["set-cookie"] = cookie(
-        "session",
-        read(r, "session"),
-        SESSION_SECONDS,
-      );
+      if (!safari)
+        headers["set-cookie"] = cookie(
+          "session",
+          read(r, "session"),
+          SESSION_SECONDS,
+        );
     }
     return headers;
   }
@@ -257,6 +278,26 @@ async function route(r, e) {
     return new Response(null, {
       headers: { "set-cookie": cookie("session", "", 0) },
     });
+  }
+  if (p === "/api/safari" && !bearer && (post || m === "DELETE")) {
+    const revoke = q(
+      "DELETE FROM sessions WHERE uid=? AND kind IN ('pair','safari')",
+      uid,
+    );
+    if (!post) {
+      await revoke.run();
+      return json({});
+    }
+    const code = "pair_" + random();
+    await e.DB.batch([
+      revoke,
+      q(
+        "INSERT INTO sessions VALUES(?,?,unixepoch()+300,'pair')",
+        await digest(code),
+        uid,
+      ),
+    ]);
+    return json({ code: "CL1." + btoa(e.ORIGIN) + "." + code });
   }
   if (p === "/api/key" && !bearer && (post || m === "DELETE")) {
     const revoke = q("DELETE FROM sessions WHERE uid=? AND kind='api'", uid);

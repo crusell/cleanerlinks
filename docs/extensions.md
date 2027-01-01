@@ -25,9 +25,13 @@ The entire URL, including query parameters and fragments, is sent to the configu
 
 ## Safari
 
-Safari retains the review flow. The action opens a draft in the dashboard. Review the full URL, including its query and fragment, then create the link and copy it there.
+Safari uses a separate, revocable credential for one-click creation. Update the server first. From the dashboard, choose **API → Pair Safari → Copy pairing code**. Open the Safari extension, paste the code, verify the displayed origin and choose **Pair Safari**. Allow access to the dashboard host. After setup, click the toolbar icon on any regular page to create a public link and copy it without opening the dashboard. If copying is blocked, click Copy link in the popup to reuse the result.
 
-For the standalone ZIP follow its README. From a repository checkout run `npm run safari` with full Xcode installed. The [Safari web extension converter](https://developer.apple.com/documentation/safariservices/converting-a-web-extension-for-safari) copies the safari directory into SafariBuild. Check converter warnings and select the correct signing team for both targets. Set a unique bundle identifier before distribution. Build and run the host app in Xcode and enable the extension in Safari settings.
+The code is valid once for five minutes. One Safari installation can be paired per account. Generating a new code replaces the old pairing. Use **API → Disconnect Safari** to revoke it. The local credential permits only basic creation and renews on use for up to another year. It remains valid when you sign out of the dashboard. As in Chrome, the full URL is shared with the server, so skip sensitive pages.
+
+For a temporary test on macOS, use Safari → Settings → Developer → Add Temporary Extension and choose the extracted folder. [Apple’s testing guide](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension) describes developer settings and the 24-hour or browser-quit limit. For a permanent signed build, follow the [Safari README](../safari/README.md) or run `npm run safari` in the repository with full Xcode installed.
+
+To exercise the popup in WebKit, run `npx playwright install webkit` and `node scripts/safari-smoke.js`. This test substitutes browser extension permissions, clipboard and HTTPS endpoints. Verify real permissions, copy and paste on a Mac before distributing a signed build.
 
 ## Packaging
 

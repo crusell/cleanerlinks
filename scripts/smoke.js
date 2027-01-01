@@ -150,6 +150,39 @@ try {
   await page.getByText("Got it", { exact: true }).click();
   await page.locator("#welcome").waitFor({ state: "detached" });
   await page.reload();
+  await page.getByRole("button", { name: "API", exact: true }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Pair Safari" }).click();
+  const pairing = await page
+    .getByLabel("Pairing code", { exact: true })
+    .inputValue();
+  const code = pairing.split(".")[2];
+  const redeem = () =>
+    send(admin + "/api/safari/pair", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + code },
+    });
+  const paired = await redeem();
+  assert.equal(paired.status, 200);
+  assert.equal((await redeem()).status, 401);
+  const { access } = await paired.json();
+  const create = () =>
+    send(admin + "/api/links", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + access,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ url: "https://example.org/safari" }),
+    });
+  assert.equal((await create()).status, 200);
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "API", exact: true }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Disconnect Safari" }).click();
+  await page.locator("dialog").waitFor({ state: "hidden" });
+  assert.equal((await create()).status, 401);
+  console.log("Dashboard Safari pairing, creation and revocation passed");
   await page.getByText("People", { exact: true }).click();
   assert.equal(await page.locator("#welcome").count(), 0);
   await page.getByText("People", { exact: true }).last().waitFor();

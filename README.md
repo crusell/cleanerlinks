@@ -8,7 +8,7 @@ A private URL shortener for Cloudflare Workers. Choose your own short domain and
 
 [Chrome and Edge ZIP](https://github.com/crusell/cleanerlinks/raw/refs/heads/main/downloads/CleanerLinks-Chromium.zip) · [Safari source ZIP](https://github.com/crusell/cleanerlinks/raw/refs/heads/main/downloads/CleanerLinks-Safari.zip) · [SHA-256 checksums](downloads/SHA256SUMS)
 
-Extract the ZIP and follow its README. Enter your own HTTPS dashboard origin in the popup. Safari requires Xcode for packaging and signing.
+Extract the ZIP and follow its README. For Chrome or Edge, enter your dashboard origin. For Safari, use **API → Pair Safari** on your dashboard. Safari supports temporary testing on macOS. Permanent signed builds require Xcode.
 
 ## What it does
 
@@ -16,7 +16,7 @@ Extract the ZIP and follow its README. Enter your own HTTPS dashboard origin in 
 - Add a private description, expiration time or password. Anyone who knows an unprotected URL can use it.
 - Sign in with Pocket ID, single-tenant Microsoft Entra ID or another compatible OpenID Connect provider. An administrator approves accounts and can manage all links.
 - View estimated daily redirects over the last 30 days through Cloudflare Analytics Engine.
-- Shorten and copy in one click from Chrome or Edge. Safari opens a draft for review. The dashboard follows your system light or dark theme.
+- Shorten and copy in one click from Chrome, Edge or Safari without opening the dashboard. The dashboard follows your system light or dark theme.
 
 This is an independent implementation. It intentionally omits public registration, local passwords, anonymous shortening and theme plugins. Kutt API clients require adaptation. Safari packaging requires Xcode. Treat this first release as a staging candidate until your real identity providers, zone settings, analytics and exported links have passed acceptance testing.
 

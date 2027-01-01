@@ -1,14 +1,12 @@
 {
   "manifest_version": 3,
   "name": "CleanerLinks",
-  "description": "Review and shorten the current page with CleanerLinks.",
-  "version": "0.1.0",
-  "permissions": [
-    "activeTab",
-    "storage"
-  ],
+  "version": "0.3.0",
+  "description": "Shorten the current page and copy the short URL in one click.",
+  "permissions": ["activeTab", "storage", "clipboardWrite"],
+  "optional_host_permissions": ["https://*/*"],
   "action": {
-    "default_title": "Shorten with CleanerLinks",
+    "default_title": "Shorten and copy",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icon-16.png",
@@ -17,6 +15,10 @@
       "48": "icon-48.png",
       "128": "icon-128.png"
     }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
   },
   "icons": {
     "16": "icon-16.png",

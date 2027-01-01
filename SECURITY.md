@@ -20,3 +20,7 @@ Run npm audit and the test suite on dependency changes. The implementation has u
 ## Chromium toolbar
 
 The extension sends the current URL to the selected management origin. The Worker accepts only a URL-only creation request from the exact Chromium extension origin alongside an active dashboard session. The public manifest key provides a stable origin, not a secret or proof of authenticity. Install unpacked extensions only from trusted sources. Never share sensitive URLs through the toolbar.
+
+## Safari toolbar
+
+Use API → Pair Safari on the signed-in dashboard to create a five-minute, single-use pairing code. Only paste codes issued to you into your own extension. The received credential is stored in Safari extension local storage and is limited to creating basic public links. It cannot list, edit or delete links, view statistics, manage users or create keys. The Worker stores only a digest. The credential has a renewable 365-day lifetime independent of dashboard sign-out. Generate a new code or choose Disconnect Safari to revoke it. Blocking the user also revokes access. Use only a trusted browser profile and avoid shortening sensitive URLs.

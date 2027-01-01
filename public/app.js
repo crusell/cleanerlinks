@@ -323,6 +323,55 @@ function keys() {
     await api("key", "DELETE");
     modal.close();
   });
+  add(content, "hr");
+  add(content, "b", "Safari extension");
+  add(
+    content,
+    "p",
+    "Pair one Safari installation to create short links. Pairing again disconnects the previous installation.",
+  );
+  button(
+    content,
+    "Pair Safari",
+    async () => {
+      if (!confirm("Replace any previous Safari pairing?")) return;
+      const { code } = await api("safari", "POST");
+      show("Pair Safari");
+      add(
+        content,
+        "p",
+        "Paste this one-time code into the CleanerLinks extension within five minutes. Keep it private.",
+      );
+      const field = add(content, "input");
+      field.type = "password";
+      field.readOnly = true;
+      field.value = code;
+      field.setAttribute("aria-label", "Pairing code");
+      field.onclick = () => field.select();
+      button(
+        content,
+        "Copy pairing code",
+        async () => {
+          await navigator.clipboard.writeText(code);
+          field.remove();
+          modal.close();
+          notify("Pairing code copied");
+        },
+        "",
+      );
+      modal.addEventListener("close", () => content.replaceChildren(), {
+        once: true,
+      });
+    },
+    "",
+  );
+  button(content, "Disconnect Safari", async () => {
+    if (!confirm("Disconnect Safari and invalidate any unused pairing code?"))
+      return;
+    await api("safari", "DELETE");
+    modal.close();
+    notify("Safari disconnected");
+  });
 }
 function snippet(panel, text) {
   add(panel, "code", text);
@@ -435,7 +484,11 @@ function welcome() {
     "summary",
     setup ? "Extension and setup details" : "Connect your browser extension",
   );
-  add(details, "p", "Enter this address in your extension.");
+  add(
+    details,
+    "p",
+    "For Safari, choose API → Pair Safari. For Chrome or Edge, enter this address in your extension.",
+  );
   snippet(details, location.origin);
   if (setup && !setup.passwords)
     add(
