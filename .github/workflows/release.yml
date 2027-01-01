@@ -1,0 +1,41 @@
+name: Publish signed extensions
+on:
+  push:
+    branches: ['release-assets/v*']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'crusell/cleanerlinks' && github.event.created && !github.event.deleted
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the release commit, signature, archives and Apple ticket
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=${GITHUB_REF_NAME#release-assets/}
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$tag" == "v$(plutil -extract version raw safari/manifest.json)" ]]
+          head=$(git rev-parse HEAD^)
+          [[ "$head" == "$(git ls-remote https://github.com/crusell/cleanerlinks.git refs/heads/main | cut -f1)" ]]
+          git diff --exit-code "$head" HEAD -- . ':!release-assets'
+          cmp release-assets/CleanerLinks-Safari.zip downloads/CleanerLinks-Safari.zip
+          cmp release-assets/CleanerLinks-Chromium.zip downloads/CleanerLinks-Chromium.zip
+          bash mac/verify.sh release-assets
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "TARGET=$head" >> "$GITHUB_ENV"
+      - name: Publish for the verified main commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" --target "$TARGET" --title "CleanerLinks $TAG" --generate-notes \
+            --notes "For Safari, download CleanerLinks-macOS.zip. [Installation and signature verification](https://github.com/$GITHUB_REPOSITORY/blob/$TARGET/docs/extensions.md)." \
+            release-assets/CleanerLinks-{Chromium,Safari,macOS}.zip release-assets/SHA256SUMS{,.sig}
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$GITHUB_REF_NAME"

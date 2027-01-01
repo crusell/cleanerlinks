@@ -2,17 +2,17 @@
 
 A private URL shortener for Cloudflare Workers. Choose your own short domain and a separate hostname for management. Visitors can follow a link without signing in or running JavaScript.
 
-[Deployment](docs/deploy.md) · [Sink migration](docs/sink.md) · [API](docs/api.md) · [Browser extensions](docs/extensions.md) · [Security](SECURITY.md)
+[Deployment](docs/deploy.md) · [Sink migration](docs/sink.md) · [API](docs/api.md) · [Browser extensions](docs/extensions.md) · [Security](SECURITY.md) · [Release automation](docs/releases.md)
 
 ## Downloads
 
-[Safari for Mac](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/CleanerLinks-macOS.zip) · [Chrome and Edge](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/CleanerLinks-Chromium.zip) · [Safari extension source](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/CleanerLinks-Safari.zip) · [SHA-256 checksums](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/SHA256SUMS)
+[Safari for Mac](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-macOS.zip) · [Chrome and Edge](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-Chromium.zip) · [Safari extension source](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-Safari.zip) · [SHA-256 checksums](https://github.com/crusell/cleanerlinks/releases/latest/download/SHA256SUMS) · [Verify signature](docs/extensions.md#verify-release-downloads)
 
 ### Install Safari for Mac
 
 The signed, Apple-notarized app runs on macOS 14 or later on Apple silicon and Intel Macs. You can install it without Xcode or developer mode.
 
-1. [Download CleanerLinks for Mac](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/CleanerLinks-macOS.zip) and unzip it. Move **CleanerLinks.app** to **Applications** and keep it there.
+1. [Download CleanerLinks for Mac](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-macOS.zip) and unzip it. Move **CleanerLinks.app** to **Applications** and keep it there.
 2. Launch the app, click **Open Safari Settings** and enable **CleanerLinks** under **Extensions**.
 3. Sign in to your CleanerLinks dashboard and choose **API → Pair Safari → Copy pairing code**. The code expires after five minutes. Generating a new code replaces any existing Safari pairing for your account.
 4. Click the CleanerLinks icon in Safari’s toolbar, paste the code, check the dashboard address and select **Pair Safari**. Allow access to your dashboard host.

@@ -1,6 +1,6 @@
 # Browser extensions
 
-[Safari for Mac](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/CleanerLinks-macOS.zip) · [Chrome and Edge ZIP](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/CleanerLinks-Chromium.zip) · [Safari source ZIP](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/CleanerLinks-Safari.zip) · [Release checksums](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/SHA256SUMS)
+[Safari for Mac](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-macOS.zip) · [Chrome and Edge ZIP](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-Chromium.zip) · [Safari source ZIP](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-Safari.zip) · [Release checksums](https://github.com/crusell/cleanerlinks/releases/latest/download/SHA256SUMS)
 
 ## Chrome and Edge
 
@@ -25,7 +25,7 @@ The entire URL, including query parameters and fragments, is sent to the configu
 
 ## Safari
 
-On macOS 14 or later, [download the signed app](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/CleanerLinks-macOS.zip), unzip it and move **CleanerLinks.app** to **Applications**. Keep the app there. Launch it, click **Open Safari Settings** and enable CleanerLinks in **Safari → Settings → Extensions**. Disable any temporary copy to avoid duplicate toolbar buttons. If the icon is missing, choose **View → Customize Toolbar** in Safari and drag CleanerLinks to the toolbar.
+On macOS 14 or later, [download the signed app](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-macOS.zip), unzip it and move **CleanerLinks.app** to **Applications**. Keep the app there. Launch it, click **Open Safari Settings** and enable CleanerLinks in **Safari → Settings → Extensions**. Disable any temporary copy to avoid duplicate toolbar buttons. If the icon is missing, choose **View → Customize Toolbar** in Safari and drag CleanerLinks to the toolbar.
 
 Safari uses a separate, revocable credential for one-click creation. Update the server first. From the dashboard, choose **API → Pair Safari → Copy pairing code**. Open the Safari extension, paste the code, verify the displayed origin and choose **Pair Safari**. Allow access to the dashboard host. After setup, click the toolbar icon on any regular page to create a public link and copy it without opening the dashboard. If copying is blocked, click Copy link in the popup to reuse the result.
 
@@ -38,3 +38,18 @@ To exercise the popup in WebKit, run `npx playwright install webkit` and `node s
 ## Packaging the unsigned source archives
 
 Run `python3 scripts/package.py` from the repository root and commit both ZIPs and the updated checksum file. Verify downloads on macOS with `shasum -a 256 -c SHA256SUMS` from a directory containing both archives and the checksum file. The archives track main and are unsigned.
+
+## Verify release downloads
+
+For the optional post-quantum check, download all three ZIPs, [SHA256SUMS](https://github.com/crusell/cleanerlinks/releases/latest/download/SHA256SUMS) and [SHA256SUMS.sig](https://github.com/crusell/cleanerlinks/releases/latest/download/SHA256SUMS.sig) from the **same release** into one directory. The signature covers the exact bytes of the checksum file. Use a trusted copy of the verifier and public key. From a current source checkout on macOS 26+ with Apple Command Line Tools, run the following, replacing the example directory.
+
+```sh
+dir="$HOME/Downloads/CleanerLinks-release"
+shasum -a 256 mac/release.pub
+swift mac/signature.swift verify "$dir/SHA256SUMS.sig" "$dir/SHA256SUMS" &&
+  (cd "$dir" && shasum -a 256 -c SHA256SUMS)
+```
+
+Compare the public key fingerprint with a copy saved independently before trusting the check. The initial SHA-256 fingerprint is `f9f04317f97914abe978a215245fe4fd6bf941acc1551d87160816b938e01aa6`. Check the expected release version separately to avoid installing an old signed release. Safari installation itself still works on macOS 14+.
+
+Maintainers can follow the [signed release procedure](releases.md).

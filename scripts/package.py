@@ -1,9 +1,10 @@
 """Build reproducible extension source archives using only Python's standard library."""
 from hashlib import sha256
+import sys
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
-output = Path("downloads")
+output = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("downloads")
 output.mkdir(exist_ok=True)
 checksums = []
 for browser in ("Chromium", "Safari"):

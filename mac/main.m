@@ -1,0 +1,73 @@
+#import <Cocoa/Cocoa.h>
+#import <SafariServices/SafariServices.h>
+static NSString *extensionID = @"com.crusell.CleanerLinks.Extension";
+
+@interface Host : NSObject <NSApplicationDelegate>
+@property(strong) NSWindow *window;
+@property(strong) NSTextField *status;
+@end
+
+@implementation Host
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app { return YES; }
+- (void)openSettings:(id)sender {
+    [SFSafariApplication showPreferencesForExtensionWithIdentifier:extensionID completionHandler:^(NSError *err){
+        if (err) dispatch_async(dispatch_get_main_queue(), ^{
+            self.status.stringValue = @"Open Safari → Settings → Extensions to enable CleanerLinks.";
+        });
+    }];
+}
+- (void)refresh {
+    [SFSafariExtensionManager getStateOfSafariExtensionWithIdentifier:extensionID completionHandler:^(SFSafariExtensionState *state,NSError *error){
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.status.stringValue = state.enabled ? @"Enabled in Safari" : @"Enable CleanerLinks in Safari → Settings → Extensions.";
+        });
+    }];
+}
+- (void)applicationDidBecomeActive:(NSNotification *)note { [self refresh]; }
+- (NSTextField *)label:(NSString *)s size:(CGFloat)pt weight:(NSFontWeight)weight color:(NSColor *)color {
+    NSTextField *f = [NSTextField wrappingLabelWithString:s];
+    f.font=[NSFont systemFontOfSize:pt weight:weight];
+    f.textColor=color; f.alignment=NSTextAlignmentCenter;
+    f.preferredMaxLayoutWidth=400;
+    [f.widthAnchor constraintEqualToConstant:400].active=YES;
+    return f;
+}
+- (void)applicationDidFinishLaunching:(NSNotification *)note {
+    self.window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,500,425) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
+    self.window.title=@"CleanerLinks"; self.window.releasedWhenClosed=NO;
+    self.window.titleVisibility=NSWindowTitleHidden;
+    self.window.titlebarAppearsTransparent=YES;
+    NSImageView *icon=[NSImageView imageViewWithImage:NSApp.applicationIconImage];
+    [icon.widthAnchor constraintEqualToConstant:88].active=YES;
+    [icon.heightAnchor constraintEqualToConstant:88].active=YES;
+    icon.imageScaling=NSImageScaleProportionallyUpOrDown;
+    NSTextField *title=[self label:@"CleanerLinks for Safari" size:25 weight:NSFontWeightSemibold color:NSColor.labelColor];
+    self.status=[self label:@"Checking Safari…" size:14 weight:NSFontWeightMedium color:NSColor.labelColor];
+    NSTextField *intro=[self label:@"In your CleanerLinks dashboard, choose API → Pair Safari. Paste the code into the toolbar extension once. Then click the link icon on any page to shorten and copy its address." size:14 weight:NSFontWeightRegular color:NSColor.secondaryLabelColor];
+    NSButton *btn=[NSButton buttonWithTitle:@"Open Safari Settings" target:self action:@selector(openSettings:)];
+    btn.controlSize=NSControlSizeLarge;btn.keyEquivalent=@"\r";
+    btn.bezelColor=[NSColor colorWithSRGBRed:.06 green:.40 blue:.34 alpha:1];
+    NSStackView *stack=[NSStackView stackViewWithViews:@[icon,title,self.status,intro,btn]];
+    stack.orientation=NSUserInterfaceLayoutOrientationVertical;
+    stack.alignment=NSLayoutAttributeCenterX; stack.spacing=18;
+    stack.translatesAutoresizingMaskIntoConstraints=NO;
+    NSView *body=self.window.contentView;
+    [body addSubview:stack];
+    [stack.centerXAnchor constraintEqualToAnchor:body.centerXAnchor].active=YES;
+    [stack.centerYAnchor constraintEqualToAnchor:body.centerYAnchor].active=YES;
+    [self.window center];[self.window makeKeyAndOrderFront:nil];[NSApp activateIgnoringOtherApps:YES];[self refresh];
+}
+@end
+int main(int argc, const char *argv[]) {
+    @autoreleasepool {
+        NSApplication *app=[NSApplication sharedApplication];
+        [app setActivationPolicy:NSApplicationActivationPolicyRegular];
+        NSMenu *bar=[NSMenu new]; NSMenuItem *entry=[NSMenuItem new];[bar addItem:entry];
+        NSMenu *menu=[NSMenu new];[menu addItemWithTitle:@"About CleanerLinks" action:@selector(orderFrontStandardAboutPanel:) keyEquivalent:@""];
+        [menu addItem:[NSMenuItem separatorItem]];
+        [menu addItemWithTitle:@"Quit CleanerLinks" action:@selector(terminate:) keyEquivalent:@"q"];
+        entry.submenu=menu;app.mainMenu=bar;
+        Host *delegate=[Host new];app.delegate=delegate;[app run]; (void)delegate;
+    }
+    return 0;
+}

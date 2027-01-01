@@ -24,3 +24,9 @@ The extension sends the current URL to the selected management origin. The Worke
 ## Safari toolbar
 
 Use API → Pair Safari on the signed-in dashboard to create a five-minute, single-use pairing code. Only paste codes issued to you into your own extension. The received credential is stored in Safari extension local storage and is limited to creating basic public links. It cannot list, edit or delete links, view statistics, manage users or create keys. The Worker stores only a digest. The credential has a renewable 365-day lifetime independent of dashboard sign-out. Generate a new code or choose Disconnect Safari to revoke it. Blocking the user also revokes access. Use only a trusted browser profile and avoid shortening sensitive URLs.
+
+## Post-quantum protection
+
+Release downloads have an additional [ML-DSA-65 signature](docs/extensions.md#verify-release-downloads) made with Apple CryptoKit. Pin the public key independently. Apple Developer ID, notarization and GitHub account access remain separate trust dependencies.
+
+Cloudflare can negotiate [hybrid key exchange](https://developers.cloudflare.com/use-cases/solutions/protect-traffic-post-quantum-encryption/) with compatible clients. Test your own proxied hostnames with `npm run check:tls -- go.example.org manage.example.org` using Node with OpenSSL 3.5+. This checks TLS 1.3 and X25519MLKEM768 at the edge using Cloudflare trace. It does not enforce a minimum for visitors or test Worker-to-provider connections. Older clients may negotiate classical TLS. OIDC still uses RS256 or ES256. Short aliases are public identifiers, never secrets. These protections do not give end-to-end post-quantum security.

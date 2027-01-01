@@ -5,6 +5,8 @@
   "main": "src/index.js",
   "scripts": {
     "test": "node --test",
+    "release": "bash scripts/release.sh",
+    "check:tls": "node scripts/check-tls.mjs",
     "dev": "wrangler dev",
     "format": "prettier --write src public extension scripts test docs README.md",
     "check": "node --test && wrangler deploy --dry-run",
