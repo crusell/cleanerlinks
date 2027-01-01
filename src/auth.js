@@ -31,7 +31,7 @@ async function remote(url, opts) {
   check(new URL(url).protocol === "https:");
   const r = await fetch(url, {
     ...opts,
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(8000),
   });
   check(r.ok, 502, "Identity provider unavailable");

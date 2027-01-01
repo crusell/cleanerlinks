@@ -1,4 +1,4 @@
-import { Miniflare } from "miniflare";
+import { Miniflare, Response as MockResponse } from "miniflare";
 import { readFileSync } from "node:fs";
 import { random, digest } from "../src/auth.js";
 import assert from "node:assert/strict";
@@ -10,7 +10,27 @@ const mf = new Miniflare({
   scriptPath: ".wrangler/smoke/index.js",
   compatibilityDate: "2026-06-01",
   d1Databases: ["DB"],
-  bindings: { ORIGIN: admin, DOMAINS: "go.example.net", PEPPER: random() },
+  outboundService: async (request) => {
+    const issuer = "https://id.example.org";
+    if (request.url !== issuer + "/.well-known/openid-configuration")
+      return new MockResponse(null, { status: 404 });
+    return new MockResponse(
+      JSON.stringify({
+        issuer,
+        authorization_endpoint: issuer + "/authorize",
+        token_endpoint: issuer + "/token",
+        jwks_uri: issuer + "/keys",
+      }),
+    );
+  },
+  bindings: {
+    PROVIDERS: JSON.stringify({
+      Test: { issuer: "https://id.example.org", id: "client", secret: "fake" },
+    }),
+    ORIGIN: admin,
+    DOMAINS: "go.example.net",
+    PEPPER: random(),
+  },
   ratelimits: {
     LIMIT: { namespace_id: "1001", simple: { limit: 15, period: 60 } },
   },
@@ -27,6 +47,12 @@ try {
     .run();
   const send = (url, options = {}) =>
     mf.dispatchFetch(url, { redirect: "manual", ...options });
+  const login = await send(admin + "/login?provider=Test");
+  assert.equal(login.status, 302);
+  assert.equal(
+    new URL(login.headers.get("location")).origin,
+    "https://id.example.org",
+  );
   const result = await send(admin + "/api/links", {
     method: "POST",
     headers: {
