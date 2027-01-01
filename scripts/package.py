@@ -14,8 +14,7 @@ for browser in ("Chromium", "Safari"):
         folder = "extension" if browser == "Chromium" else "safari"
         files = ["manifest.json", "popup.html", "popup.js", "README.md", "LICENSE"]
         files.extend(f"icon-{size}.png" for size in (16, 24, 32, 48, 128))
-        if browser == "Safari":
-            files.append("client.js")
+        files.append("client.js" if browser == "Safari" else "updates.js")
         files.extend(["options.html", "options.js", "style.css", "shorten.js"])
         for filename in files:
             source = Path(filename) if filename == "LICENSE" else Path(folder, filename)

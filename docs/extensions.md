@@ -1,8 +1,21 @@
 # Browser extensions
 
-[Safari for Mac](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-macOS.zip) · [Chrome and Edge ZIP](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-Chromium.zip) · [Safari source ZIP](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-Safari.zip) · [Release checksums](https://github.com/crusell/cleanerlinks/releases/latest/download/SHA256SUMS)
+[Mac app for Safari, Chrome and Edge](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-macOS.zip) · [Chrome and Edge ZIP](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-Chromium.zip) · [Safari source ZIP](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-Safari.zip) · [Release checksums](https://github.com/crusell/cleanerlinks/releases/latest/download/SHA256SUMS)
 
 ## Chrome and Edge
+
+### Automatic updates on macOS
+
+1. Install the signed [Mac app](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-macOS.zip) in Applications and open it. If you already have 0.4.0, use **Check for Updates…** to get 0.5.0 or later. Leave **Automatically install updates from GitHub** enabled. Choose **Start in the background at login** to resume checks after a restart. Safari is optional.
+2. Select **Copy Chrome & Edge Folder Path**. In Chrome or Edge, open `chrome://extensions` or `edge://extensions` and enable **Developer mode**. Remove the old unpacked copy if installed. This may clear the saved dashboard address. Your dashboard session is separate.
+3. Choose **Load unpacked**, press ⇧⌘G, paste the path and press Return. Select the Chromium folder. The default path is `/Applications/CleanerLinks.app/Contents/Resources/Chromium`. Keep Developer mode enabled and leave the app in place. Repeat in each browser.
+4. Sign in to your dashboard, pin the extension, click the icon on a public page and connect your HTTPS dashboard. Grant access only to that host.
+
+The Mac app checks GitHub daily while running and installs the signed release. An alarm checks the local extension version every 30 minutes. The browser reloads it when the popup and options are closed. Close those views and use the extension’s Reload button for an immediate refresh. Do not copy the folder elsewhere or modify files inside the signed app.
+
+### Standalone ZIP (manual updates)
+
+To upgrade a standalone copy, replace the files in the original folder with the new ZIP contents, then click Reload in the browser’s extension manager. The Mac app only updates the folder inside its own bundle.
 
 1. Update your CleanerLinks server to the version that supports the Chromium extension. Sign in once in the same browser profile.
 2. Extract the ZIP to a permanent folder. Open chrome://extensions or edge://extensions and enable Developer mode. Remove the old review-only version if installed. Its unpacked ID differs from the stable ID used by this release.
@@ -12,7 +25,7 @@
 
 ### Permissions and privacy
 
-The extension uses activeTab on a toolbar click, storage for the dashboard origin and clipboardWrite to copy the result. It asks for optional HTTPS host access only for the chosen server. The manifest supports arbitrary self-hosted domains. It has no clipboard read permission, saved API key or background monitoring.
+The extension uses activeTab on a toolbar click, storage for the dashboard origin and clipboardWrite to copy the result. It asks for optional HTTPS host access only for the chosen server. The manifest supports arbitrary self-hosted domains. The alarms permission schedules a local manifest check. The extension does not read the clipboard, store API keys, monitor browsing activity or contact GitHub.
 
 The entire URL, including query parameters and fragments, is sent to the configured server. Avoid URLs with sensitive information. The extension rejects restricted browser pages, embedded credentials, the configured dashboard and some common sign-in URLs. These checks cannot identify all sensitive destinations. Every successful click creates a new publicly accessible link.
 
@@ -39,7 +52,7 @@ To exercise the popup in WebKit, run `npx playwright install webkit` and `node s
 
 Starting with 0.4.0, the Mac app checks the latest stable GitHub release daily while running. **Automatically install updates from GitHub** is on by default. Close the window to keep checking in the background. A signed update can restart the host app when its window is closed. Quit with ⌘Q to stop checks until the next launch. Select **Start in the background at login** to resume after restarting. macOS may ask you to approve login items or authorize installation.
 
-Open CleanerLinks from Applications and choose **Check for Updates…** for a manual check. The unsigned Safari source and unpacked Chromium extension still require manual upgrades. For 0.3.0, quit the old app, replace it in Applications and launch the new copy once. Keep your existing pairing unless Safari asks you to reconnect.
+Open CleanerLinks from Applications and choose **Check for Updates…** for a manual check. The unsigned Safari source and standalone Chromium ZIP still require manual upgrades. For 0.3.0, quit the old app, replace it in Applications and launch the new copy once. Keep your existing pairing unless Safari asks you to reconnect.
 
 ## Packaging the unsigned source archives
 

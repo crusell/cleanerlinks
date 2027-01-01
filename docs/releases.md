@@ -4,7 +4,7 @@ This repository publishes browser releases from a trusted signing Mac. The relea
 
 ## Release a version
 
-1. Review the release source, including the scripts and workflow. Bump the Safari manifest to a new three-part version. Update the Chromium manifest if it changed. Run `python3 scripts/package.py`, run the project tests and push the reviewed changes to main.
+1. Review the release source, including the scripts and workflow. Bump the Safari manifest to a new three-part version. Bump the Chromium manifest version whenever its extension files change so running browsers reload the new bundle. Run `python3 scripts/package.py`, run the project tests and push the reviewed changes to main.
 2. On the signing Mac, use a clean, full checkout of the current main commit. Run `npm run release`. Allow Keychain access if prompted. For an Apple notarization rehearsal without any GitHub upload, use `npm run release -- --check`.
 3. Check the [Actions run](https://github.com/crusell/cleanerlinks/actions/workflows/release.yml) and [release](https://github.com/crusell/cleanerlinks/releases/latest). Test toolbar pairing, shortening and clipboard access in Safari before announcing a release.
 
@@ -27,3 +27,8 @@ Rehearsals and submissions stay in the ignored SafariBuild directory. For a reje
 The build downloads the pinned [Sparkle](https://sparkle-project.org/) SDK and checks its SHA-256 digest before extraction. It embeds the framework, signs the nested helpers, then signs and notarizes the app. The release script uses the dedicated CleanerLinks-Sparkle account in the login Keychain to sign the stapled ZIP and the appcast. Keep access to this key across releases. The build compares its public key with `mac/sparkle.pub`. A fork should generate its own key with Sparkle’s `generate_keys --account CleanerLinks-Sparkle`, update the public key and change the feed URL, bundle identifiers and archive URLs before distributing its first build.
 
 The feed points at the exact versioned ZIP. Publish appcast.xml with every stable release and keep build numbers increasing. The signed XML must remain byte-for-byte unchanged. Check **Check for Updates…** from an earlier updater-enabled build on a test Mac after publishing. Loss of the update key requires distributing a manual upgrade with a new trust anchor.
+
+
+## Chromium update test
+
+From 0.5.0 the signed app contains the Chromium runtime files from the same ZIP uploaded to GitHub. Both the local and GitHub release checks compare them byte for byte. Run `npx playwright install chromium` and `node scripts/chromium-update-smoke.js`. For installed Edge, run `node scripts/chromium-update-smoke.js msedge`. The test uses an isolated profile, replaces a simulated app directory, confirms that an open options page delays reload, triggers the local alarm and checks that the saved dashboard survives the upgrade.

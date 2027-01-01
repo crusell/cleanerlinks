@@ -6,7 +6,7 @@ A private URL shortener for Cloudflare Workers. Choose your own short domain and
 
 ## Downloads
 
-[Safari for Mac](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-macOS.zip) · [Chrome and Edge](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-Chromium.zip) · [Safari extension source](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-Safari.zip) · [SHA-256 checksums](https://github.com/crusell/cleanerlinks/releases/latest/download/SHA256SUMS) · [Verify signature](docs/extensions.md#verify-release-downloads)
+[Mac app for Safari, Chrome and Edge](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-macOS.zip) · [Chrome and Edge](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-Chromium.zip) · [Safari extension source](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-Safari.zip) · [SHA-256 checksums](https://github.com/crusell/cleanerlinks/releases/latest/download/SHA256SUMS) · [Verify signature](docs/extensions.md#verify-release-downloads)
 
 ### Install Safari for Mac
 
@@ -23,7 +23,11 @@ On a page you want to share, click the toolbar icon once to create a public shor
 
 ### Install Chrome or Edge
 
-Extract the Chromium ZIP to a permanent folder. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode** and select **Load unpacked**. Choose the folder containing `manifest.json`. Sign in to your dashboard, then click the extension on a page you want to share and enter your dashboard origin. See the [browser guide](docs/extensions.md) for permissions and troubleshooting.
+**Automatic updates on macOS 14+** — Install the [signed Mac app](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-macOS.zip) in Applications. Open it and choose **Copy Chrome & Edge Folder Path**. In each browser, open `chrome://extensions` or `edge://extensions`, enable **Developer mode** and remove the previous unpacked copy if present. Click **Load unpacked**, press ⇧⌘G, paste the path, press Return and select the folder. Connect your dashboard once. Keep Developer mode enabled. You can leave Safari disabled.
+
+The Mac app checks GitHub daily. Enable **Start in the background at login** for automatic checks after restarting. Both browsers pick up changes within about 30 minutes while running. [How updates work](docs/extensions.md#automatic-updates-on-macos)
+
+**Standalone install on any platform** — Extract the Chromium ZIP to a permanent folder. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode** and select **Load unpacked**. Choose the folder containing `manifest.json`. Sign in to your dashboard, then click the extension on a page you want to share and enter your dashboard origin. See the [browser guide](docs/extensions.md) for permissions and troubleshooting.
 
 ## What it does
 

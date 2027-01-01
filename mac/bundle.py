@@ -9,15 +9,18 @@ from zipfile import ZipFile
 out = Path(sys.argv[1])
 app = out / "CleanerLinks.app/Contents"
 extension = app / "PlugIns/CleanerLinks Extension.appex/Contents"
-with ZipFile(out / "assets/CleanerLinks-Safari.zip") as archive:
-    resources = extension / "Resources"
+for browser, resources in (
+    ("Safari", extension / "Resources"),
+    ("Chromium", app / "Resources/Chromium"),
+):
     resources.mkdir(parents=True)
-    for entry in archive.namelist():
-        name = Path(entry).name
-        if name not in ("README.md", "LICENSE"):
-            (resources / name).write_bytes(archive.read(entry))
+    with ZipFile(out / f"assets/CleanerLinks-{browser}.zip") as archive:
+        for entry in archive.namelist():
+            name = Path(entry).name
+            if name not in ("README.md", "LICENSE"):
+                (resources / name).write_bytes(archive.read(entry))
 
-version = json.loads((resources / "manifest.json").read_text())["version"]
+version = json.loads((extension / "Resources/manifest.json").read_text())["version"]
 for root in (app, extension):
     plugin = root == extension
     (root / "MacOS").mkdir(parents=True)
@@ -68,6 +71,5 @@ for root in (app, extension):
         plistlib.dumps(entitlements)
     )
 
-(app / "Resources").mkdir()
 shutil.copyfile("LICENSE", app / "Resources/LICENSE.txt")
 shutil.copyfile("mac/AppIcon.icns", app / "Resources/AppIcon.icns")

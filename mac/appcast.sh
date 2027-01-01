@@ -14,7 +14,7 @@ cat > "$feed" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>CleanerLinks for Safari</title>
+    <title>CleanerLinks for Mac</title>
     <sparkle:bundleIdentifier>com.crusell.CleanerLinks</sparkle:bundleIdentifier>
     <item>
       <title>CleanerLinks $version</title>

@@ -56,6 +56,20 @@ static NSString *extensionID = @"com.crusell.CleanerLinks.Extension";
     dispatch_async(dispatch_get_main_queue(), self.pendingInstall);
     self.pendingInstall = nil;
 }
+- (void)copyFolder:(NSButton *)sender {
+    NSURL *folder = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"Chromium"];
+    NSPasteboard *board = NSPasteboard.generalPasteboard;
+    [board clearContents];
+    if ([board setString:folder.path forType:NSPasteboardTypeString]) {
+        NSString *title = sender.title;
+        sender.enabled = NO;
+        sender.title = @"Path copied";
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            sender.title = title;
+            sender.enabled = YES;
+        });
+    }
+}
 - (void)openSettings:(id)sender {
     [SFSafariApplication showPreferencesForExtensionWithIdentifier:extensionID completionHandler:^(NSError *err){
         if (err) dispatch_async(dispatch_get_main_queue(), ^{
@@ -86,7 +100,7 @@ static NSString *extensionID = @"com.crusell.CleanerLinks.Extension";
                   [NSUserDefaults.standardUserDefaults boolForKey:@"BackgroundRelaunch"];
     [NSUserDefaults.standardUserDefaults removeObjectForKey:@"BackgroundRelaunch"];
     self.updates = [[SPUStandardUpdaterController alloc] initWithStartingUpdater:YES updaterDelegate:self userDriverDelegate:nil];
-    self.window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,500,520) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
+    self.window=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,500,610) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
     self.window.title=@"CleanerLinks"; self.window.releasedWhenClosed=NO; self.window.delegate=self;
     self.window.titleVisibility=NSWindowTitleHidden;
     self.window.titlebarAppearsTransparent=YES;
@@ -94,18 +108,20 @@ static NSString *extensionID = @"com.crusell.CleanerLinks.Extension";
     [icon.widthAnchor constraintEqualToConstant:88].active=YES;
     [icon.heightAnchor constraintEqualToConstant:88].active=YES;
     icon.imageScaling=NSImageScaleProportionallyUpOrDown;
-    NSTextField *title=[self label:@"CleanerLinks for Safari" size:25 weight:NSFontWeightSemibold color:NSColor.labelColor];
+    NSTextField *title=[self label:@"CleanerLinks" size:25 weight:NSFontWeightSemibold color:NSColor.labelColor];
     self.status=[self label:@"Checking Safari…" size:14 weight:NSFontWeightMedium color:NSColor.labelColor];
     NSTextField *intro=[self label:@"In your CleanerLinks dashboard, choose API → Pair Safari. Paste the code into the toolbar extension once. Then click the link icon on any page to shorten and copy its address." size:14 weight:NSFontWeightRegular color:NSColor.secondaryLabelColor];
     NSButton *btn=[NSButton buttonWithTitle:@"Open Safari Settings" target:self action:@selector(openSettings:)];
     btn.controlSize=NSControlSizeLarge;btn.keyEquivalent=@"\r";
     btn.bezelColor=[NSColor colorWithSRGBRed:.06 green:.40 blue:.34 alpha:1];
+    NSTextField *instructions = [self label:@"For Chrome or Edge, choose Load unpacked in Developer mode. Press ⇧⌘G and paste the folder path." size:13 weight:NSFontWeightRegular color:NSColor.secondaryLabelColor];
+    NSButton *copy = [NSButton buttonWithTitle:@"Copy Chrome & Edge Folder Path" target:self action:@selector(copyFolder:)];
     NSButton *automatic = [NSButton checkboxWithTitle:@"Automatically install updates from GitHub" target:self action:@selector(toggleUpdates:)];
     automatic.state = self.updates.updater.automaticallyChecksForUpdates && self.updates.updater.automaticallyDownloadsUpdates;
     NSButton *login = [NSButton checkboxWithTitle:@"Start in the background at login" target:self action:@selector(toggleLogin:)];
     login.state = SMAppService.mainAppService.status == SMAppServiceStatusEnabled;
     NSButton *check = [NSButton buttonWithTitle:@"Check for Updates…" target:self.updates action:@selector(checkForUpdates:)];
-    NSStackView *stack=[NSStackView stackViewWithViews:@[icon,title,self.status,intro,btn,automatic,login,check]];
+    NSStackView *stack=[NSStackView stackViewWithViews:@[icon,title,self.status,intro,btn,instructions,copy,automatic,login,check]];
     stack.orientation=NSUserInterfaceLayoutOrientationVertical;
     stack.alignment=NSLayoutAttributeCenterX; stack.spacing=18;
     stack.translatesAutoresizingMaskIntoConstraints=NO;

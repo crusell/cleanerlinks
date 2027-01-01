@@ -15,5 +15,8 @@ for bundle in "$app" "$ext"; do
   codesign --verify --strict -R='anchor apple generic and certificate leaf[subject.OU] = "W6GD3S4634"' "$bundle"
   [[ $(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist") == "$(plutil -extract version raw safari/manifest.json)" ]]
 done
+# Ensure Chrome and Edge receive exactly the code in the public source ZIP.
+ditto -x -k "$assets/CleanerLinks-Chromium.zip" "$tmp"
+diff -qr -x README.md -x LICENSE "$tmp/CleanerLinks-Chromium" "$app/Contents/Resources/Chromium"
 xcrun stapler validate "$app"
 spctl --assess --type execute --verbose=4 "$app"

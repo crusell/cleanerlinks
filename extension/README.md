@@ -8,3 +8,9 @@
 The full current URL, including its query and fragment, is sent to your server. Avoid private pages, signed URLs and pages containing secrets. A new short link is public and has no password or expiration. Use the dashboard for custom paths or protected links.
 
 The extension stores the server address locally. It uses the dashboard session without reading cookies or storing API keys. If your session is unavailable, choose Sign in and retry from the original page. If automatic copying fails, the popup lets you copy the existing result without creating another link.
+
+## Automatic updates on macOS
+
+This standalone ZIP needs manual file replacements. For automatic updates on macOS 14+, install the signed [CleanerLinks app](https://github.com/crusell/cleanerlinks/releases/latest/download/CleanerLinks-macOS.zip) in Applications. Open it and choose **Copy Chrome & Edge Folder Path**. Remove the old unpacked copy in each browser, then choose **Load unpacked**, press ⇧⌘G, paste the path, press Return and select the folder. Keep Developer mode on. Reconnect your dashboard once. Keep the app in place and enable **Start in the background at login** for checks after restarts.
+
+The app checks GitHub daily. The extension uses the alarms permission to read its own local manifest every 30 minutes. It reloads when the version changes and the popup and options are closed. It never downloads executable code.

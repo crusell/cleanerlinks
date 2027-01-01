@@ -34,3 +34,5 @@ Cloudflare can negotiate [hybrid key exchange](https://developers.cloudflare.com
 ## Automatic updates
 
 The Safari host uses Sparkle with a pinned Ed25519 public key, signed feeds bound to the app identifier and archive verification before extraction. Automatic checks contact GitHub independently of the browser and do not send the active tab URL, dashboard address or pairing credentials. GitHub receives normal network metadata. Disable automatic updates in the Mac app to stop scheduled checks. ML-DSA-65 covers the published checksums, including the feed from 0.4.0 onward. Its independent verification is manual. The automatic updater relies on Sparkle and Apple code signing.
+
+For Chrome and Edge on macOS, load the Chromium directory directly from the signed app. The extension only reads its own local manifest on a timer and requests a browser reload after the version changes. Developer mode trusts the local files, so keep the app in a trusted directory and protect local write access. The extension never fetches scripts from GitHub. The standalone ZIP receives no automatic downloads.
