@@ -1,0 +1,146 @@
+import { createRemoteJWKSet, jwtVerify, base64url } from "jose";
+export const random = () =>
+  base64url.encode(crypto.getRandomValues(new Uint8Array(32)));
+export const digest = async (s) =>
+  base64url.encode(
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)),
+    ),
+  );
+export function check(ok, status = 400, message = "Invalid request") {
+  if (!ok) throw Response.json({ error: message }, { status });
+}
+export const cookie = (name, v, t) =>
+  "__Host-" +
+  name +
+  "=" +
+  v +
+  "; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=" +
+  t;
+export const read = (r, name) =>
+  (r.headers.get("Cookie") || "")
+    .split(/; */)
+    .find((x) => x.startsWith("__Host-" + name + "="))
+    ?.split("=")[1];
+export const go = (location, c) =>
+  new Response(null, {
+    status: 302,
+    headers: { location, ...(c ? { "set-cookie": c } : {}) },
+  });
+async function remote(url, opts) {
+  check(new URL(url).protocol === "https:");
+  const r = await fetch(url, {
+    ...opts,
+    redirect: "error",
+    signal: AbortSignal.timeout(8000),
+  });
+  check(r.ok, 502, "Identity provider unavailable");
+  return r.json();
+}
+export async function auth(r, e, u, q) {
+  const cfg = JSON.parse(e.PROVIDERS || "{}");
+  const callback = e.ORIGIN + "/callback";
+  const start = u.pathname === "/login";
+  let provider = u.searchParams.get("provider"),
+    flow;
+  if (!start) {
+    const state = u.searchParams.get("state");
+    check(state && state === read(r, "flow"), 403);
+    flow = await q(
+      "DELETE FROM flows WHERE state=? AND expires>unixepoch() RETURNING *",
+      state,
+    ).first();
+    check(flow, 403);
+    provider = flow.provider;
+  }
+  check(Object.hasOwn(cfg, provider));
+  const { issuer, id, secret } = cfg[provider];
+  const meta = await remote(
+    issuer.replace(/\/$/, "") + "/.well-known/openid-configuration",
+  );
+  check(
+    meta.issuer === issuer &&
+      [meta.jwks_uri, meta.authorization_endpoint, meta.token_endpoint].every(
+        (x) => new URL(x).protocol === "https:",
+      ),
+  );
+  if (start) {
+    const state = random(),
+      nonce = random(),
+      verifier = random();
+    await q("DELETE FROM flows WHERE expires<=unixepoch()").run();
+    await q(
+      "INSERT INTO flows VALUES(?,?,?,?,unixepoch()+300)",
+      state,
+      verifier,
+      nonce,
+      provider,
+    ).run();
+    const url = new URL(meta.authorization_endpoint);
+    for (const [k, v] of Object.entries({
+      client_id: id,
+      redirect_uri: callback,
+      response_type: "code",
+      scope: "openid profile email",
+      state,
+      nonce,
+      code_challenge: await digest(verifier),
+      code_challenge_method: "S256",
+    }))
+      url.searchParams.set(k, v);
+    return go(url.href, cookie("flow", state, 300));
+  }
+  const code = u.searchParams.get("code");
+  check(code);
+  const token = await remote(meta.token_endpoint, {
+    method: "POST",
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      client_id: id,
+      client_secret: secret,
+      code_verifier: flow.verifier,
+      redirect_uri: callback,
+    }),
+  });
+  const { payload: p } = await jwtVerify(
+    token.id_token,
+    createRemoteJWKSet(new URL(meta.jwks_uri)),
+    {
+      issuer,
+      audience: id,
+      algorithms: ["RS256", "ES256"],
+      requiredClaims: ["sub", "exp", "iat"],
+      maxTokenAge: 600,
+    },
+  );
+  check(
+    p.nonce === flow.nonce &&
+      (p.azp === undefined ? p.aud === id : p.azp === id) &&
+      typeof p.sub === "string" &&
+      p.sub,
+    403,
+  );
+  const user = await q(
+    "INSERT INTO users(issuer,subject,name) VALUES(?,?,?) ON CONFLICT(issuer,subject) DO UPDATE SET name=excluded.name RETURNING *",
+    issuer,
+    p.sub,
+    String(p.email || p.name || p.sub).slice(0, 200),
+  ).first();
+  if (!["admin", "member"].includes(user.role))
+    return new Response(
+      "Access requires approval. Account #" +
+        user.id +
+        " • Subject " +
+        user.subject,
+      { status: 403 },
+    );
+  const key = random();
+  await q("DELETE FROM sessions WHERE expires<=unixepoch()").run();
+  await q(
+    "INSERT INTO sessions(hash,uid,expires) VALUES(?,?,unixepoch()+28800)",
+    await digest(key),
+    user.id,
+  ).run();
+  return go("/", cookie("session", key, 28800));
+}

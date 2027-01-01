@@ -1,0 +1,169 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import worker from "../src/index.js";
+import { digest, random } from "../src/auth.js";
+import { normalize } from "../src/link.js";
+const db = new DatabaseSync(":memory:");
+db.exec(readFileSync("migrations/0001.sql", "utf8"));
+const DB = {
+  prepare(sql) {
+    const stmt = db.prepare(sql);
+    let args = [];
+    return {
+      bind(...values) {
+        args = values;
+        return this;
+      },
+      first: () => stmt.get(...args),
+      all: () => ({ results: stmt.all(...args) }),
+      run: () => stmt.run(...args),
+    };
+  },
+  batch: (stmts) => stmts.map((s) => s.run()),
+};
+const events = [],
+  ORIGIN = "https://manage.go.example.net";
+const env = {
+  ORIGIN,
+  DB,
+  DOMAINS: "go.example.net",
+  PEPPER: random(),
+  LIMIT: { limit: () => ({ success: true }) },
+  STATS: { writeDataPoint: (x) => events.push(x) },
+};
+const owner = random(),
+  other = random();
+for (const [i, key] of [owner, other].entries()) {
+  db.prepare("INSERT INTO users(id,role) VALUES(?,?)").run(
+    i + 1,
+    i ? "member" : "admin",
+  );
+  db.prepare("INSERT INTO sessions VALUES(?,?,unixepoch()+800,'session')").run(
+    await digest(key),
+    i + 1,
+  );
+}
+const call = (url, options = {}) =>
+  worker.fetch(new Request(url, options), env);
+function api(path, method = "GET", data, session = owner, origin = ORIGIN) {
+  const body = JSON.stringify(data);
+  return call(ORIGIN + "/api/" + path, {
+    method,
+    body,
+    headers: {
+      Origin: origin,
+      Cookie: "__Host-session=" + session,
+      "Content-Type": "application/json",
+      "Content-Length": String(body?.length || 0),
+    },
+  });
+}
+test("rejects unsafe destinations and ambiguous paths", () => {
+  for (const url of [
+    "javascript:1",
+    "https://x:y@a.com",
+    "https://go.example.net/a",
+    "data:,abc",
+  ])
+    assert.throws(() => normalize({ url }, ["go.example.net"]));
+  for (const slug of ["..", "a/b", "a?b"])
+    assert.throws(() => normalize({ url: "https://example.org", slug }, ["x"]));
+});
+test("public redirect is cookie-free and only emits link ID and count", async () => {
+  const data = { url: "https://example.com/", slug: "AbC" };
+  assert.equal(
+    (await api("links", "POST", data, owner, "https://evil.test")).status,
+    403,
+  );
+  assert.equal((await api("links", "POST", data, "")).status, 401);
+  const { id, short } = await (await api("links", "POST", data)).json();
+  assert.equal((await api("links", "POST", data)).status, 409);
+  assert.equal(
+    (await api("links/" + id, "DELETE", undefined, other)).status,
+    404,
+  );
+  const r = await call(short + "?secret=1");
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get("location"), data.url);
+  assert.equal(r.headers.get("set-cookie"), null);
+  assert.deepEqual(events, [{ indexes: [String(id)], doubles: [1] }]);
+  assert.equal((await call(short.toLowerCase())).status, 404);
+  assert.equal((await call(short, { method: "HEAD" })).status, 302);
+  assert.equal(events.length, 1);
+  for (const change of [{ expires: 1 }, { active: false }]) {
+    await api("links/" + id, "PUT", { ...data, ...change });
+    assert.equal((await call(short)).status, 404);
+  }
+});
+test("personal keys cannot be replayed as privileged cookies", async () => {
+  const { key } = await (await api("key", "POST")).json();
+  const use = (path) =>
+    call(ORIGIN + "/api/" + path, {
+      headers: { Authorization: "Bearer " + key },
+    });
+  assert.equal((await use("links")).status, 200);
+  assert.equal((await use("users")).status, 404);
+  assert.equal(
+    (await api("users", "GET", undefined, "api:" + key)).status,
+    401,
+  );
+  await api("key", "DELETE");
+  assert.equal((await use("links")).status, 401);
+});
+test("OIDC rejects an unbound callback", async () =>
+  assert.equal((await call(ORIGIN + "/callback?state=x")).status, 403));
+test("OIDC binds state, PKCE and signed claims, requires approval and prevents replay", async (t) => {
+  const { generateKeyPair, exportJWK, SignJWT } = await import("jose");
+  const { publicKey, privateKey } = await generateKeyPair("RS256");
+  const issuer = "https://id.example.org";
+  env.PROVIDERS = JSON.stringify({
+    Pocket: { issuer, id: "client", secret: "test" },
+  });
+  let nonce, challenge;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    const path = new URL(url).pathname;
+    if (path === "/keys")
+      return Response.json({ keys: [await exportJWK(publicKey)] });
+    if (path === "/token") {
+      assert.equal(await digest(opts.body.get("code_verifier")), challenge);
+      const id_token = await new SignJWT({ nonce, email: "test@example.org" })
+        .setProtectedHeader({ alg: "RS256" })
+        .setIssuer(issuer)
+        .setAudience("client")
+        .setSubject("u1")
+        .setIssuedAt()
+        .setExpirationTime("5m")
+        .sign(privateKey);
+      return Response.json({ id_token });
+    }
+    return Response.json({
+      issuer,
+      authorization_endpoint: issuer + "/authorize",
+      token_endpoint: issuer + "/token",
+      jwks_uri: issuer + "/keys",
+    });
+  });
+  async function login() {
+    const res = await call(ORIGIN + "/login?provider=Pocket");
+    const params = new URL(res.headers.get("location")).searchParams;
+    nonce = params.get("nonce");
+    challenge = params.get("code_challenge");
+    const callback = () =>
+      call(ORIGIN + "/callback?code=example&state=" + params.get("state"), {
+        headers: { cookie: res.headers.get("set-cookie").split(";")[0] },
+      });
+    const result = await callback();
+    assert.equal((await callback()).status, 403);
+    return result;
+  }
+  assert.equal((await login()).status, 403);
+  db.exec("UPDATE users SET role='member' WHERE subject='u1'");
+  const result = await login();
+  assert.equal(result.status, 302);
+  assert.match(
+    result.headers.get("set-cookie"),
+    /^__Host-session=.*Secure; HttpOnly; SameSite=Lax/,
+  );
+});

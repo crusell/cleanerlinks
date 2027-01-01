@@ -1,0 +1,102 @@
+import { Miniflare } from "miniflare";
+import { readFileSync } from "node:fs";
+import { random, digest } from "../src/auth.js";
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+const admin = "https://manage.go.example.net",
+  pub = "https://go.example.net";
+const mf = new Miniflare({
+  modules: true,
+  scriptPath: ".wrangler/smoke/index.js",
+  compatibilityDate: "2026-06-01",
+  d1Databases: ["DB"],
+  bindings: { ORIGIN: admin, DOMAINS: "go.example.net", PEPPER: random() },
+  ratelimits: {
+    LIMIT: { namespace_id: "1001", simple: { limit: 15, period: 60 } },
+  },
+});
+let browser;
+try {
+  const db = await mf.getD1Database("DB");
+  await db.exec(readFileSync("migrations/0001.sql", "utf8"));
+  await db.exec("INSERT INTO users(id,role) VALUES(1,'admin')");
+  const session = random();
+  await db
+    .prepare("INSERT INTO sessions VALUES(?,1,unixepoch()+500,'session')")
+    .bind(await digest(session))
+    .run();
+  const send = (url, options = {}) =>
+    mf.dispatchFetch(url, { redirect: "manual", ...options });
+  const result = await send(admin + "/api/links", {
+    method: "POST",
+    headers: {
+      cookie: "__Host-session=" + session,
+      origin: admin,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      slug: "test",
+      url: "https://example.com",
+      password: "example-password",
+    }),
+  });
+  assert.equal(result.status, 200, await result.text());
+  const unlock = (password) =>
+    send(pub + "/test", {
+      method: "POST",
+      headers: { origin: pub },
+      body: "password=" + password,
+    });
+  assert.equal((await unlock("bad")).status, 403);
+  const success = await unlock("example-password");
+  assert.equal(success.status, 303);
+  assert.equal(success.headers.get("set-cookie"), null);
+  console.log("Worker runtime, D1 and protected redirects passed");
+  browser = await chromium.launch(
+    process.env.CHROME ? { channel: "chrome" } : {},
+  );
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page
+    .context()
+    .addCookies([
+      { name: "__Host-session", value: session, url: admin, secure: true },
+    ]);
+  await page.route("**/*", async (route) => {
+    const req = route.request(),
+      u = new URL(req.url());
+    if (u.origin !== admin) return route.abort();
+    if (!u.pathname.startsWith("/api/"))
+      return route.fulfill({
+        path: "public" + (u.pathname === "/" ? "/index.html" : u.pathname),
+      });
+    const resp = await send(req.url(), {
+      method: req.method(),
+      headers: await req.allHeaders(),
+      body: req.postData() || undefined,
+    });
+    await route.fulfill({
+      status: resp.status,
+      body: await resp.text(),
+      contentType: "application/json",
+    });
+  });
+  page.setDefaultTimeout(5000);
+  await page.goto(admin + "/#url=https%3A%2F%2Fexample.org");
+  await page.getByText("Create link", { exact: true }).click();
+  await page.getByText("https://example.org/", { exact: true }).waitFor();
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    true,
+  );
+  await page.getByText("People", { exact: true }).click();
+  await page.getByText("People", { exact: true }).last().waitFor();
+  assert.deepEqual(errors, []);
+  console.log("Mobile dashboard, extension draft and link creation passed");
+} finally {
+  await browser?.close();
+  await mf.dispose();
+}

@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.dev.vars*
+.env*
+*.sql.local
+SafariBuild/
+wrangler.local.jsonc
+.DS_Store

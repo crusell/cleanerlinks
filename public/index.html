@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>CleanerLinks</title
+  ><link rel="stylesheet" href="/style.css" />
+  <script type="module" src="/app.js"></script>
+  <header>
+    <nav>
+      <strong
+        ><svg
+          width="32"
+          height="32"
+          viewBox="0 0 32 32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linecap="round"
+        >
+          <path
+            d="M12 12l6-6a6 6 0 018 9l-5 5M20 20l-6 6a6 6 0 01-8-9l5-5M11 21l10-10"
+          /></svg
+        >CleanerLinks</strong
+      ><span id="nav"></span>
+    </nav>
+  </header>
+  <main>
+    <section id="login" hidden>
+      <small>PRIVATE WORKSPACE</small>
+      <h1>Welcome back</h1>
+      <p>Sign in to manage your short links.</p>
+    </section>
+    <section id="home" hidden>
+      <small id="domain"></small>
+      <div class="line">
+        <h1>Links</h1>
+        <button id="new">＋ New link</button>
+      </div>
+      <input
+        id="search"
+        type="search"
+        placeholder="Search links and descriptions"
+        aria-label="Search"
+      />
+      <div id="list"></div>
+      <footer></footer>
+    </section>
+    <p role="status"></p>
+  </main>
+  <dialog>
+    <button id="close" class="quiet" aria-label="Close">×</button>
+    <h2></h2>
+    <article></article>
+    <p role="alert"></p>
+  </dialog>
+</html>

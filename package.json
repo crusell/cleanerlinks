@@ -1,0 +1,34 @@
+{
+  "name": "cleanerlinks",
+  "version": "0.1.0",
+  "description": "Private URL shortener for Cloudflare Workers, D1 and Analytics Engine with OIDC sign-in and cookie-free redirects.",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test",
+    "dev": "wrangler dev",
+    "format": "prettier --write src public extension scripts test docs README.md",
+    "check": "node --test && wrangler deploy --dry-run",
+    "safari": "xcrun safari-web-extension-converter extension --project-location SafariBuild --app-name CleanerLinks --bundle-identifier org.example.cleanerlinks --copy-resources",
+    "smoke": "wrangler deploy --dry-run --outdir .wrangler/smoke && node scripts/smoke.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "jose": "^6.3.1"
+  },
+  "devDependencies": {
+    "miniflare": "^4.20260730.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "wrangler": "^4.177.0"
+  },
+  "overrides": {
+    "ws": "^8.23.4",
+    "sharp": "0.35.5",
+    "undici": "8.13.1"
+  },
+  "repository": "github:crusell/cleanerlinks",
+  "private": true
+}

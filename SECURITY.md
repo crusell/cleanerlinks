@@ -1,0 +1,18 @@
+# Security policy
+
+Report suspected vulnerabilities privately through GitHub private vulnerability reporting if enabled, or contact the maintainer privately through their profile. Do not post secrets, live short links or exploit details in public issues. Include the commit, impact and a minimal reproduction with dummy data.
+
+## Boundaries
+
+- Public redirects never read session cookies or issue application cookies. The Worker records a successful GET or successful password submission through Analytics Engine. HEAD, failed passwords, unavailable links and the root page do not count. The application sends no IP, user agent, destination, referrer or persistent visitor ID to Analytics Engine. Cloudflare sees traffic and may log it, enforce challenges or add cookies separately. Check zone settings and retention policies.
+- The dashboard uses Secure, HttpOnly, SameSite=Lax, host-only cookies. Login state expires after five minutes. Sessions expire after eight hours. Sign-out ends the current session only. Identity-provider sessions are independent.
+- OIDC validates the issuer, audience, signature, signing algorithm, nonce, timestamps and PKCE flow. New identities require approval. Verify issuer and subject before granting access. An identity provider can impersonate its own users. Protect it with MFA and restrict client access.
+- D1 stores hashes of random session and API tokens. Passwords use PBKDF2-SHA256 with 100,000 iterations, random salt and a Worker secret. Use long random passwords. The password gate limits discovery of a destination. Anyone who has followed the redirect can redistribute the destination. Protect sensitive content at the destination itself.
+- The rate limiter covers login and password attempts per connecting IP. Cloudflare rate limits are approximate and local to an edge location. Apply zone-level abuse controls where appropriate. Limit dashboard access to trusted users. A link owner can redirect visitors to harmful pages. The service does not fetch or classify destinations.
+- Blocking an account revokes credentials but leaves existing links live. Pause suspicious links separately. Deleted aliases can be reused. Avoid recycling published paths.
+
+## Operations
+
+Keep .dev.vars, database backups and identity secrets out of Git. Avoid logging request bodies, callback parameters or Authorization headers. Review Worker observability settings and Cloudflare access policies. Use separate staging credentials. Rotate compromised API keys immediately. To invalidate a user's sessions and keys, block the account through People or delete its sessions in D1. For a provider compromise, disable the provider, purge affected sessions, review recent changes and revalidate accounts before restoring access. Back up PEPPER securely. Rotating it requires resetting all protected links.
+
+Run npm audit and the test suite on dependency changes. The implementation has undergone a local code review and simulated tests. It has not received an independent security audit.

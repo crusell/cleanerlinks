@@ -1,0 +1,33 @@
+{
+  "name": "cleanerlinks",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "vars": {
+    "ORIGIN": "https://manage.go.example.net",
+    "DOMAINS": "go.example.net"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cleanerlinks",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "analytics_engine_datasets": [
+    { "binding": "STATS", "dataset": "cleanerlinks" }
+  ],
+  "ratelimits": [
+    {
+      "name": "LIMIT",
+      "namespace_id": "1001",
+      "simple": { "limit": 15, "period": 60 }
+    }
+  ]
+}
