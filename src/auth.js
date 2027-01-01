@@ -45,12 +45,16 @@ export async function auth(r, e, u, q) {
     flow;
   if (!start) {
     const state = u.searchParams.get("state");
-    check(state && state === read(r, "flow"), 403);
+    check(
+      state && state === read(r, "flow"),
+      403,
+      "Sign-in cookie missing or replaced. Start a new sign-in.",
+    );
     flow = await q(
       "DELETE FROM flows WHERE state=? AND expires>unixepoch() RETURNING *",
       state,
     ).first();
-    check(flow, 403);
+    check(flow, 403, "Sign-in expired or already used. Start a new sign-in.");
     provider = flow.provider;
   }
   check(Object.hasOwn(cfg, provider));
@@ -114,13 +118,19 @@ export async function auth(r, e, u, q) {
       maxTokenAge: 600,
     },
   );
+  // jwtVerify already requires the configured client in aud, including array claims.
+  const audiences = Array.isArray(p.aud) ? p.aud : [p.aud];
   check(
-    p.nonce === flow.nonce &&
-      (p.azp === undefined ? p.aud === id : p.azp === id) &&
-      typeof p.sub === "string" &&
-      p.sub,
+    p.azp === undefined ? audiences.length === 1 : p.azp === id,
     403,
+    "Unexpected authorized client.",
   );
+  check(
+    p.nonce === flow.nonce,
+    403,
+    "Sign-in nonce mismatch. Start a new sign-in.",
+  );
+  check(typeof p.sub === "string" && p.sub, 403, "Missing account identifier.");
   const user = await q(
     "INSERT INTO users(issuer,subject,name) VALUES(?,?,?) ON CONFLICT(issuer,subject) DO UPDATE SET name=excluded.name RETURNING *",
     issuer,

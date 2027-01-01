@@ -121,17 +121,24 @@ test("OIDC binds state, PKCE and signed claims, requires approval and prevents r
   env.PROVIDERS = JSON.stringify({
     Pocket: { issuer, id: "client", secret: "test" },
   });
-  let nonce, challenge;
+  let nonce,
+    challenge,
+    audience = "client",
+    azp;
   t.mock.method(globalThis, "fetch", async (url, opts) => {
     const path = new URL(url).pathname;
     if (path === "/keys")
       return Response.json({ keys: [await exportJWK(publicKey)] });
     if (path === "/token") {
       assert.equal(await digest(opts.body.get("code_verifier")), challenge);
-      const id_token = await new SignJWT({ nonce, email: "test@example.org" })
+      const id_token = await new SignJWT({
+        nonce,
+        azp,
+        email: "test@example.org",
+      })
         .setProtectedHeader({ alg: "RS256" })
         .setIssuer(issuer)
-        .setAudience("client")
+        .setAudience(audience)
         .setSubject("u1")
         .setIssuedAt()
         .setExpirationTime("5m")
@@ -160,6 +167,12 @@ test("OIDC binds state, PKCE and signed claims, requires approval and prevents r
   }
   assert.equal((await login()).status, 403);
   db.exec("UPDATE users SET role='member' WHERE subject='u1'");
+  audience = ["client", "other"];
+  assert.equal((await login()).status, 403);
+  audience = ["client"];
+  azp = "other";
+  assert.equal((await login()).status, 403);
+  azp = undefined;
   const result = await login();
   assert.equal(result.status, 302);
   assert.match(
