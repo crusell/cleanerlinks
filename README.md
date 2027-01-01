@@ -6,9 +6,22 @@ A private URL shortener for Cloudflare Workers. Choose your own short domain and
 
 ## Downloads
 
-[Chrome and Edge ZIP](https://github.com/crusell/cleanerlinks/raw/refs/heads/main/downloads/CleanerLinks-Chromium.zip) · [Safari source ZIP](https://github.com/crusell/cleanerlinks/raw/refs/heads/main/downloads/CleanerLinks-Safari.zip) · [SHA-256 checksums](downloads/SHA256SUMS)
+[Safari for Mac](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/CleanerLinks-macOS.zip) · [Chrome and Edge](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/CleanerLinks-Chromium.zip) · [Safari extension source](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/CleanerLinks-Safari.zip) · [SHA-256 checksums](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/SHA256SUMS)
 
-Extract the ZIP and follow its README. For Chrome or Edge, enter your dashboard origin. For Safari, use **API → Pair Safari** on your dashboard. Safari supports temporary testing on macOS. Permanent signed builds require Xcode.
+### Install Safari for Mac
+
+The signed, Apple-notarized app runs on macOS 14 or later on Apple silicon and Intel Macs. You can install it without Xcode or developer mode.
+
+1. [Download CleanerLinks for Mac](https://github.com/crusell/cleanerlinks/releases/download/v0.3.0/CleanerLinks-macOS.zip) and unzip it. Move **CleanerLinks.app** to **Applications** and keep it there.
+2. Launch the app, click **Open Safari Settings** and enable **CleanerLinks** under **Extensions**.
+3. Sign in to your CleanerLinks dashboard and choose **API → Pair Safari → Copy pairing code**. The code expires after five minutes. Generating a new code replaces any existing Safari pairing for your account.
+4. Click the CleanerLinks icon in Safari’s toolbar, paste the code, check the dashboard address and select **Pair Safari**. Allow access to your dashboard host.
+
+On a page you want to share, click the toolbar icon once to create a public short link and copy it. The full URL goes to your server, so avoid pages with private tokens in the address.
+
+### Install Chrome or Edge
+
+Extract the Chromium ZIP to a permanent folder. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode** and select **Load unpacked**. Choose the folder containing `manifest.json`. Sign in to your dashboard, then click the extension on a page you want to share and enter your dashboard origin. See the [browser guide](docs/extensions.md) for permissions and troubleshooting.
 
 ## What it does
 
@@ -18,7 +31,7 @@ Extract the ZIP and follow its README. For Chrome or Edge, enter your dashboard 
 - View estimated daily redirects over the last 30 days through Cloudflare Analytics Engine.
 - Shorten and copy in one click from Chrome, Edge or Safari without opening the dashboard. The dashboard follows your system light or dark theme.
 
-This is an independent implementation. It intentionally omits public registration, local passwords, anonymous shortening and theme plugins. Kutt API clients require adaptation. Safari packaging requires Xcode. Treat this first release as a staging candidate until your real identity providers, zone settings, analytics and exported links have passed acceptance testing.
+This is an independent implementation. It intentionally omits public registration, local passwords, anonymous shortening and theme plugins. Kutt API clients require adaptation. Treat this first release as a staging candidate until your real identity providers, zone settings, analytics and exported links have passed acceptance testing.
 
 ## First sign-in
 
