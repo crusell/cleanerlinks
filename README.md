@@ -19,6 +19,8 @@ The signed, Apple-notarized app runs on macOS 14 or later on Apple silicon and I
 
 On a page you want to share, click the toolbar icon once to create a public short link and copy it. The full URL goes to your server, so avoid pages with private tokens in the address.
 
+**Updates** — From version 0.4.0, the Mac app checks GitHub daily and installs signed updates in the background. Select **Start in the background at login** to resume checks after restarting your Mac. If you have 0.3.0, replace the app in Applications once and open the new copy. See [update settings](docs/extensions.md#automatic-updates).
+
 ### Install Chrome or Edge
 
 Extract the Chromium ZIP to a permanent folder. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode** and select **Load unpacked**. Choose the folder containing `manifest.json`. Sign in to your dashboard, then click the extension on a page you want to share and enter your dashboard origin. See the [browser guide](docs/extensions.md) for permissions and troubleshooting.
@@ -31,7 +33,7 @@ Extract the Chromium ZIP to a permanent folder. Open `chrome://extensions` or `e
 - View estimated daily redirects over the last 30 days through Cloudflare Analytics Engine.
 - Shorten and copy in one click from Chrome, Edge or Safari without opening the dashboard. The dashboard follows your system light or dark theme.
 
-This is an independent implementation. It intentionally omits public registration, local passwords, anonymous shortening and theme plugins. Kutt API clients require adaptation. Treat this first release as a staging candidate until your real identity providers, zone settings, analytics and exported links have passed acceptance testing.
+Before going live, test sign-in, redirects, analytics and exported links with your own configuration.
 
 ## First sign-in
 

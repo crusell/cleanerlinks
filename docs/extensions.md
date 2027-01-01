@@ -35,13 +35,19 @@ For a temporary test on macOS, use Safari → Settings → Developer → Add Tem
 
 To exercise the popup in WebKit, run `npx playwright install webkit` and `node scripts/safari-smoke.js`. This test substitutes browser extension permissions, clipboard and HTTPS endpoints. Verify real permissions, copy and paste on a Mac before distributing a signed build.
 
+### Automatic updates
+
+Starting with 0.4.0, the Mac app checks the latest stable GitHub release daily while running. **Automatically install updates from GitHub** is on by default. Close the window to keep checking in the background. A signed update can restart the host app when its window is closed. Quit with ⌘Q to stop checks until the next launch. Select **Start in the background at login** to resume after restarting. macOS may ask you to approve login items or authorize installation.
+
+Open CleanerLinks from Applications and choose **Check for Updates…** for a manual check. The unsigned Safari source and unpacked Chromium extension still require manual upgrades. For 0.3.0, quit the old app, replace it in Applications and launch the new copy once. Keep your existing pairing unless Safari asks you to reconnect.
+
 ## Packaging the unsigned source archives
 
 Run `python3 scripts/package.py` from the repository root and commit both ZIPs and the updated checksum file. Verify downloads on macOS with `shasum -a 256 -c SHA256SUMS` from a directory containing both archives and the checksum file. The archives track main and are unsigned.
 
 ## Verify release downloads
 
-For the optional post-quantum check, download all three ZIPs, [SHA256SUMS](https://github.com/crusell/cleanerlinks/releases/latest/download/SHA256SUMS) and [SHA256SUMS.sig](https://github.com/crusell/cleanerlinks/releases/latest/download/SHA256SUMS.sig) from the **same release** into one directory. The signature covers the exact bytes of the checksum file. Use a trusted copy of the verifier and public key. From a current source checkout on macOS 26+ with Apple Command Line Tools, run the following, replacing the example directory.
+For the optional post-quantum check, download all three ZIPs, [appcast.xml](https://github.com/crusell/cleanerlinks/releases/latest/download/appcast.xml) (0.4.0 and later), [SHA256SUMS](https://github.com/crusell/cleanerlinks/releases/latest/download/SHA256SUMS) and [SHA256SUMS.sig](https://github.com/crusell/cleanerlinks/releases/latest/download/SHA256SUMS.sig) from the **same release** into one directory. The signature covers the exact bytes of the checksum file. Use a trusted copy of the verifier and public key. From a current source checkout on macOS 26+ with Apple Command Line Tools, run the following, replacing the example directory.
 
 ```sh
 dir="$HOME/Downloads/CleanerLinks-release"

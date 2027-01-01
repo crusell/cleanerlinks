@@ -10,7 +10,7 @@ This repository publishes browser releases from a trusted signing Mac. The relea
 
 The command tests the extension, rebuilds both source ZIPs and compares them with the committed downloads. It builds universal macOS 14+ binaries, signs the sandboxed extension and host with Hardened Runtime and timestamps, submits to Apple, staples the accepted ticket, signs SHA256SUMS with ML-DSA-65 and verifies the unpacked download. The bundle build number uses Git history length. Preserve main history.
 
-A temporary `release-assets/vX.Y.Z` branch adds only three ZIPs, checksums and a detached signature. GitHub Actions verifies the parent against main, checks both source ZIPs, the ML-DSA signature, hashes, versions, Apple team and notarization. It creates a release tagged at the source commit, then removes the staging branch. The command waits for the public signature. No self-hosted runner or Apple credentials are needed on GitHub.
+A temporary `release-assets/vX.Y.Z` branch adds three ZIPs, a signed appcast, checksums and a detached signature. GitHub Actions verifies the parent against main, checks both source ZIPs, the ML-DSA signature, hashes, versions, Apple team and notarization. It creates a release tagged at the source commit, then removes the staging branch. The command waits for the public signature. No self-hosted runner or Apple credentials are needed on GitHub.
 
 ## Signing Mac
 
@@ -21,3 +21,9 @@ The Secure Enclave key reference lives at `.git/cleanerlinks.se` on this Mac. Ke
 ## Recovery
 
 Rehearsals and submissions stay in the ignored SafariBuild directory. For a rejection, inspect result.json and run `xcrun notarytool log SUBMISSION_ID --keychain-profile CleanerLinks-Notary`. For an upload timeout, inspect Actions, drafts, tags and the staging branch before retrying. Re-run a failed job if main has not changed and there is no conflicting tag or draft. If a release already exists, verify it and remove the leftover staging branch. Never overwrite published ZIPs. Use a new version for corrections.
+
+## Sparkle updates
+
+The build downloads the pinned [Sparkle](https://sparkle-project.org/) SDK and checks its SHA-256 digest before extraction. It embeds the framework, signs the nested helpers, then signs and notarizes the app. The release script uses the dedicated CleanerLinks-Sparkle account in the login Keychain to sign the stapled ZIP and the appcast. Keep access to this key across releases. The build compares its public key with `mac/sparkle.pub`. A fork should generate its own key with Sparkle’s `generate_keys --account CleanerLinks-Sparkle`, update the public key and change the feed URL, bundle identifiers and archive URLs before distributing its first build.
+
+The feed points at the exact versioned ZIP. Publish appcast.xml with every stable release and keep build numbers increasing. The signed XML must remain byte-for-byte unchanged. Check **Check for Updates…** from an earlier updater-enabled build on a test Mac after publishing. Loss of the update key requires distributing a manual upgrade with a new trust anchor.

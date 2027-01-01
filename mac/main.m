@@ -6,6 +6,7 @@ static NSString *extensionID = @"com.crusell.CleanerLinks.Extension";
 
 @interface Host : NSObject <NSApplicationDelegate, NSWindowDelegate, SPUUpdaterDelegate>
 @property(strong) SPUStandardUpdaterController *updates;
+@property(copy) dispatch_block_t pendingInstall;
 @property(strong) NSWindow *window;
 @property(strong) NSTextField *status;
 @end
@@ -24,6 +25,7 @@ static NSString *extensionID = @"com.crusell.CleanerLinks.Extension";
 - (void)windowWillClose:(NSNotification *)note {
     if (self.updates.updater.automaticallyChecksForUpdates) {
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+        [self installWhenHidden];
     } else {
         [NSApp terminate:nil];
     }
@@ -44,10 +46,15 @@ static NSString *extensionID = @"com.crusell.CleanerLinks.Extension";
 }
 - (BOOL)updater:(SPUUpdater *)updater willInstallUpdateOnQuit:(SUAppcastItem *)item
         immediateInstallationBlock:(void (^)(void))install {
-    if (self.window.visible) return NO;
-    [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"BackgroundRelaunch"];
-    dispatch_async(dispatch_get_main_queue(), install);
+    self.pendingInstall = install;
+    if (!self.window.visible) [self installWhenHidden];
     return YES;
+}
+- (void)installWhenHidden {
+    if (!self.pendingInstall) return;
+    [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"BackgroundRelaunch"];
+    dispatch_async(dispatch_get_main_queue(), self.pendingInstall);
+    self.pendingInstall = nil;
 }
 - (void)openSettings:(id)sender {
     [SFSafariApplication showPreferencesForExtensionWithIdentifier:extensionID completionHandler:^(NSError *err){
