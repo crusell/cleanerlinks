@@ -4,7 +4,7 @@ assets=${1:?archive directory}
 swift mac/signature.swift verify "$assets/SHA256SUMS.sig" "$assets/SHA256SUMS"
 (
   cd "$assets"
-  shasum -a 256 CleanerLinks-{Chromium,Safari,macOS}.zip | cmp SHA256SUMS -
+  shasum -a 256 CleanerLinks-{Chromium,Safari,macOS}.zip appcast.xml | cmp SHA256SUMS -
 )
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

@@ -42,7 +42,22 @@ for root in (app, extension):
             NSExtensionPrincipalClass="SafariWebExtensionHandler",
         )
     else:
+        entitlements["com.apple.security.temporary-exception.mach-lookup.global-name"] = [
+            info["CFBundleIdentifier"] + suffix for suffix in ("-spks", "-spki")
+        ]
         info.update(
+            SUFeedURL="https://github.com/crusell/cleanerlinks/releases/latest/download/appcast.xml",
+            SUPublicEDKey=Path("mac/sparkle.pub").read_text().strip(),
+            SUEnableInstallerLauncherService=True,
+            SUEnableDownloaderService=True,
+            SURequireSignedFeed=True,
+            SURequireFeedBundleIdentifier=True,
+            SUVerifyUpdateBeforeExtraction=True,
+            SUAllowsKeyRotationBeforeExtraction=False,
+            SUSignedFeedFailureExpirationInterval=0,
+            SUEnableAutomaticChecks=True,
+            SUAutomaticallyUpdate=True,
+            SUScheduledCheckInterval=86400,
             NSPrincipalClass="NSApplication",
             CFBundleIconFile="AppIcon",
             LSApplicationCategoryType="public.app-category.utilities",

@@ -31,7 +31,8 @@ for file in CleanerLinks-{Chromium,Safari}.zip SHA256SUMS; do
   cmp "$out/assets/$file" "downloads/$file" || { echo "Run python3 scripts/package.py and commit the archives"; exit 1; }
 done
 bash mac/build.sh "$out"
-(cd "$out/assets"; shasum -a 256 CleanerLinks-macOS.zip >> SHA256SUMS)
+bash mac/appcast.sh "$out"
+(cd "$out/assets"; shasum -a 256 CleanerLinks-macOS.zip appcast.xml >> SHA256SUMS)
 swift mac/signature.swift sign "$gitdir/cleanerlinks.se" "$out/assets/SHA256SUMS"
 bash mac/verify.sh "$out/assets"
 if ! $publish; then exit 0; fi
@@ -39,7 +40,7 @@ if ! $publish; then exit 0; fi
 # Construct an isolated commit. Never stage the working tree or build credentials.
 export GIT_INDEX_FILE="$out/index"
 git read-tree "$head"
-for asset in "$out/assets"/CleanerLinks-{Chromium,Safari,macOS}.zip "$out/assets"/SHA256SUMS{,.sig}; do
+for asset in "$out/assets"/CleanerLinks-{Chromium,Safari,macOS}.zip "$out/assets"/appcast.xml "$out/assets"/SHA256SUMS{,.sig}; do
   git update-index --add --cacheinfo "100644,$(git hash-object -w "$asset"),release-assets/${asset##*/}"
 done
 commit=$(git -c user.name=CleanerLinks -c user.email=crusell@users.noreply.github.com commit-tree "$(git write-tree)" -p "$head" -m "Stage verified downloads for $tag")
