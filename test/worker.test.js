@@ -239,9 +239,9 @@ test("first admin requires a live, single-use, browser-bound D1 proof", async ()
 test("approved sessions upgrade, survive months, renew, and respect logout and expiry", async () => {
   const key = random(),
     hash = await digest(key);
-  db.prepare(
-    "INSERT INTO sessions VALUES(?,2,unixepoch()+3600,'session')",
-  ).run(hash);
+  db.prepare("INSERT INTO sessions VALUES(?,2,unixepoch()+3600,'session')").run(
+    hash,
+  );
   const open = () => api("me", "GET", undefined, key);
   const upgraded = await open();
   assert.match(
@@ -271,4 +271,36 @@ test("approved sessions upgrade, survive months, renew, and respect logout and e
   const stale = await open();
   assert.equal(stale.headers.has("set-cookie"), false);
   assert.equal((await stale.json()).me, null);
+});
+test("only the pinned extension can create basic links with a live session", async () => {
+  const { extensionOrigin } = await import("../src/extension.js");
+  const url = "https://example.org/current";
+  const create = (body, key = other, origin = extensionOrigin) =>
+    api("links", "POST", body, key, origin);
+  assert.equal((await create({ url }, "missing")).status, 401);
+  assert.equal(
+    (
+      await create(
+        { url },
+        other,
+        "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      )
+    ).status,
+    403,
+  );
+  assert.equal((await create({ url, slug: "chosen" })).status, 403);
+  assert.equal(
+    (await api("key", "POST", {}, other, extensionOrigin)).status,
+    403,
+  );
+  const r = await create({ url });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("set-cookie"), /Max-Age=31536000/);
+  const { id, short } = await r.json();
+  assert.equal((await call(short)).headers.get("location"), url);
+  assert.equal(
+    (await api("links/" + id, "DELETE", undefined, other, extensionOrigin))
+      .status,
+    403,
+  );
 });

@@ -1,3 +1,4 @@
+import { extensionOrigin } from "./extension.js";
 import {
   SESSION_SECONDS,
   createSession,
@@ -133,7 +134,10 @@ async function route(r, e) {
   const bearer = r.headers
     .get("Authorization")
     ?.match(/^Bearer ([\w-]{43})$/)?.[1];
-  if (!get && !bearer) check(r.headers.get("Origin") === e.ORIGIN, 403);
+  const origin = r.headers.get("Origin");
+  const quick =
+    post && p === "/api/links" && !bearer && origin === extensionOrigin;
+  if (!get && !bearer) check(origin === e.ORIGIN || quick, 403);
   check(!r.headers.has("Authorization") || bearer, 401);
   const token = await digest(
     (bearer ? "api:" : "") + (bearer || read(r, "session") || ""),
@@ -200,7 +204,7 @@ async function route(r, e) {
       });
     }
   }
-  if (p === "/api/me" && get) {
+  async function sessionHeaders() {
     const headers = {};
     if (
       me &&
@@ -219,6 +223,10 @@ async function route(r, e) {
         SESSION_SECONDS,
       );
     }
+    return headers;
+  }
+  if (p === "/api/me" && get) {
+    const headers = await sessionHeaders();
     if (me) delete me.sessionExpiry;
     return json(
       {
@@ -357,6 +365,14 @@ async function route(r, e) {
   check(old ? m === "PUT" : post, 405);
   const b = await body();
   check(b && typeof b === "object" && (!old || b.slug));
+  if (quick) {
+    check(Object.keys(b).length === 1 && typeof b.url === "string", 403);
+    check(
+      !URL.canParse(b.url) || new URL(b.url).origin !== e.ORIGIN,
+      400,
+      "Choose a page outside the dashboard.",
+    );
+  }
   const fields = normalize(b, domains);
   let password = old?.password ?? null;
   if (b.password === null) password = null;
@@ -380,7 +396,10 @@ async function route(r, e) {
         )
   ).first();
   check(result, 409, "Short path already taken");
-  return json({ ...result, short: "https://" + fields[0] + "/" + fields[1] });
+  return json(
+    { ...result, short: "https://" + fields[0] + "/" + fields[1] },
+    { headers: quick ? await sessionHeaders() : {} },
+  );
 }
 export default {
   async fetch(r, e) {

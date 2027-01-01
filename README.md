@@ -16,7 +16,7 @@ Extract the ZIP and follow its README. Enter your own HTTPS dashboard origin in 
 - Add a private description, expiration time or password. Anyone who knows an unprotected URL can use it.
 - Sign in with Pocket ID, single-tenant Microsoft Entra ID or another compatible OpenID Connect provider. An administrator approves accounts and can manage all links.
 - View estimated daily redirects over the last 30 days through Cloudflare Analytics Engine.
-- Open a draft from Chrome, Edge or Safari. The dashboard follows your system light or dark theme.
+- Shorten and copy in one click from Chrome or Edge. Safari opens a draft for review. The dashboard follows your system light or dark theme.
 
 This is an independent implementation. It intentionally omits public registration, local passwords, anonymous shortening and theme plugins. Kutt API clients require adaptation. Safari packaging requires Xcode. Treat this first release as a staging candidate until your real identity providers, zone settings, analytics and exported links have passed acceptance testing.
 

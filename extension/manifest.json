@@ -1,11 +1,31 @@
 {
   "manifest_version": 3,
   "name": "CleanerLinks",
-  "description": "Review and shorten the current page with CleanerLinks.",
-  "version": "0.1.0",
-  "permissions": ["activeTab", "storage"],
+  "version": "0.2.0",
+  "description": "Shorten the current page and copy the short URL in one click.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvhGxubTzGpSIdnQWK/CvXXspjYRMWt84oeB/ljgvcf+i6dFZOCeQ3WIFR3KYcyrQ6Zo1z9KAoXEQnCZRtTKEatzX95ZLviLYgsVKpamP9p/JQvIFW5EUHBCjsDmq73XfI2TpSvQJz1M7z5uUg+qtvse5+0puzAR55PK8Z76aQ1JDjCEMrmmgFJmzFGWe71hEtMHI80ttVd9NLyHJRqqV5dpkmbstUpI3D3hTg06qRIpHQ1awfH0btcnCE64kp/49rcxhTmBAkFJ0wujrhduDXDv8EMxrUKhIk9PBM5FcIoCyovWnrNqWaOStI5pjWHe+hCSwJtS2Q3EBZp2naUv+KwIDAQAB",
+  "permissions": ["activeTab", "storage", "clipboardWrite"],
+  "optional_host_permissions": ["https://*/*"],
   "action": {
-    "default_title": "Shorten with CleanerLinks",
-    "default_popup": "popup.html"
+    "default_title": "Shorten and copy",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon-16.png",
+      "24": "icon-24.png",
+      "32": "icon-32.png",
+      "48": "icon-48.png",
+      "128": "icon-128.png"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "24": "icon-24.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
   }
 }

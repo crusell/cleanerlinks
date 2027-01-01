@@ -1,13 +1,10 @@
-# CleanerLinks extension
+# CleanerLinks for Chrome and Edge
 
-Extract the archive before installation.
+1. Extract the ZIP to a permanent folder. Open chrome://extensions or edge://extensions, turn on Developer mode, select Load unpacked and select the directory containing manifest.json. If upgrading from the old review-only version, remove the old extension first because the new build uses a stable extension ID.
+2. Sign in to your CleanerLinks dashboard once in this browser profile. The server must include the one-click extension update.
+3. Pin CleanerLinks. Open a public page you want to share. Click the green link icon, enter your trusted HTTPS management origin and select Connect and copy. Allow the requested access to that host. If the permission dialog closes the popup, click the icon again.
+4. From now on a click creates a new short link, replaces your clipboard with its HTTPS address and shows a brief confirmation. No dashboard tab opens. For a different server, right-click the icon and select Options.
 
-**Chrome or Edge** — Open chrome://extensions or edge://extensions, turn on Developer mode, select Load unpacked and choose the folder containing manifest.json.
+The full current URL, including its query and fragment, is sent to your server. Avoid private pages, signed URLs and pages containing secrets. A new short link is public and has no password or expiration. Use the dashboard for custom paths or protected links.
 
-**Safari** — This is an unsigned source package. On a Mac with full Xcode, run the following command from the parent directory of the extracted folder, substituting the folder name and your signing identifier. Build and sign both targets in Xcode. Enable the extension in Safari settings.
-
-```sh
-xcrun safari-web-extension-converter ./CleanerLinks-Safari --app-name CleanerLinks --bundle-identifier org.example.cleanerlinks --copy-resources
-```
-
-Open a regular page, click CleanerLinks, enter your trusted HTTPS management origin and select Review link. The extension stores only the dashboard origin locally. The entire current URL, including its query and fragment, is passed to the dashboard. Avoid sensitive pages. Confirm the destination before saving. To switch servers, edit the address in the popup.
+The extension stores the server address locally. It uses the dashboard session without reading cookies or storing API keys. If your session is unavailable, choose Sign in and retry from the original page. If automatic copying fails, the popup lets you copy the existing result without creating another link.

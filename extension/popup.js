@@ -1,38 +1,55 @@
-const api = globalThis.browser || chrome;
-const field = document.querySelector("input");
-const message = document.querySelector("[role=status]");
-async function setup() {
-  const [tab] = await api.tabs.query({ active: true, currentWindow: true });
-  const url = new URL(tab.url);
-  if (
-    !["http:", "https:"].includes(url.protocol) ||
-    url.username ||
-    url.password
-  )
-    throw Error();
-  document.querySelector("#source").textContent = url.href.slice(0, 140);
-  field.value = (await api.storage.local.get("dashboard")).dashboard || "";
-  document.querySelector("form").onsubmit = async (ev) => {
-    ev.preventDefault();
-    try {
-      const dashboard = new URL(field.value);
-      if (
-        dashboard.protocol !== "https:" ||
-        dashboard.href !== dashboard.origin + "/"
-      )
-        throw Error();
-      await api.storage.local.set({ dashboard: dashboard.origin });
-      await api.tabs.create({
-        url: dashboard.origin + "/#url=" + encodeURIComponent(url.href),
-      });
-      window.close();
-    } catch {
-      message.textContent = "Enter the HTTPS dashboard origin without a path.";
-    }
-  };
+import { shorten, originFor } from "./shorten.js";
+import { configure, pattern } from "./options.js";
+const $ = (s) => document.querySelector(s);
+const status = $("[role=status]");
+$("#settings").onclick = () => chrome.runtime.openOptionsPage();
+async function copy() {
+  try {
+    await navigator.clipboard.writeText($("#result").value);
+    status.textContent = "Copied to clipboard";
+    $("#copy").hidden = true;
+    setTimeout(() => window.close(), 1300);
+  } catch {
+    status.textContent = "Link created. Copy it below.";
+    $("#copy").hidden = false;
+    $("#result").select();
+  }
 }
-document.querySelector("form").onsubmit = (ev) => ev.preventDefault();
-setup().catch(() => {
-  message.textContent = "Open a regular web page first.";
-  document.querySelector("button").disabled = true;
+$("#copy").onclick = copy;
+async function run(origin, url) {
+  $("form").hidden = true;
+  status.textContent = "Creating short link…";
+  try {
+    const short = await shorten(origin, url);
+    if (!short) {
+      status.textContent =
+        "Sign in in this browser, then try the toolbar again.";
+      $("#login").href = origin + "/";
+      $("#login").hidden = false;
+      return;
+    }
+    $("#result").value = short;
+    $("#result").hidden = false;
+    await copy();
+  } catch (err) {
+    status.textContent =
+      err.name === "TimeoutError"
+        ? "Request timed out. Check your dashboard before retrying."
+        : err.message;
+  }
+}
+async function start() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const { dashboard } = await chrome.storage.local.get("dashboard");
+  if (
+    !dashboard ||
+    !(await chrome.permissions.contains(pattern(originFor(dashboard))))
+  ) {
+    status.textContent = "Connect your dashboard once.";
+    return configure((origin) => run(origin, tab?.url));
+  }
+  await run(dashboard, tab?.url);
+}
+start().catch(() => {
+  status.textContent = "Check your dashboard address in Settings.";
 });

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>CleanerLinks settings</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="options">
+    <main>
+      <strong
+        ><img
+          alt=""
+          width="24"
+          height="24"
+          src="icon-24.png"
+        />CleanerLinks</strong
+      >
+      <form>
+        <label
+          >Dashboard address<input
+            type="url"
+            required
+            placeholder="https://manage.example.org"
+            id="dashboard"
+        /></label>
+        <p>
+          Each toolbar click sends the entire current URL to your trusted
+          dashboard and copies the new short link. Avoid pages containing
+          secrets.
+        </p>
+        <button>Save dashboard</button>
+      </form>
+      <p role="status"></p>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
