@@ -20,6 +20,8 @@ The creation response contains id and short. Use the numeric id for subsequent o
 | DELETE | /links/42             | Permanently remove a link                                                                 |
 | GET    | /links/42/stats       | Array of day and hits records. Empty days omitted.                                        |
 
+Filter the link list with the optional status query parameter. Accepted values are active, paused, expired and protected. Filtering happens before pagination.
+
 ## Payload
 
 Send JSON up to 20,000 bytes. Required url accepts HTTP or HTTPS, up to 8,192 characters, without embedded credentials. domain defaults to the first configured domain. slug may contain letters, digits, dot, underscore, tilde or hyphen. Dot and double dot alone are forbidden. Omit slug on creation for a random path. Supply it on update. description defaults to empty and is limited to 500 characters. expires is an integer Unix timestamp in seconds or null. active defaults to true. A password must contain 10–256 characters. Omit it on update to keep the current password or explicitly send null to remove protection. A list response exposes only the protected flag.

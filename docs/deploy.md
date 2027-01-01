@@ -63,14 +63,14 @@ Add a top-level routes array to your private Wrangler configuration and redeploy
 ]
 ```
 
-Sign in once. An approval message is expected. Verify the issuer and exact subject against the identity provider and the account number shown. Inspect the records in the D1 console.
+Open your management host. If no provider is configured, the setup guide displays your callback URL and a secret template. Sign in once the provider is connected.
 
-```sql
-SELECT id,issuer,subject,name,role FROM users;
-UPDATE users SET role='admin' WHERE id=123 AND issuer='EXPECTED_ISSUER' AND subject='EXPECTED_SUBJECT' AND role='pending';
-```
+1. Check the issuer and subject in the guide against your own identity provider account.
+2. In your own signed-in browser, copy the one-time SQL statement. Open Cloudflare → Storage & databases → D1 → your CleanerLinks database → Console and run it. Never run a statement another person sends you. It could authorize their account.
+3. Return to the same browser and click **Verify ownership** within ten minutes. The command records a proof in the bound database. Only the matching pending session can complete it, and only while no administrator exists. If it expires, sign in again to start over.
+4. Review the welcome guide and select **Got it** to dismiss it across devices. Use People to approve additional users. Verify issuer and subject instead of relying on display names or email.
 
-Replace all example values. Check that exactly one row changed. Sign in again. Use People for subsequent approvals. Names and email addresses are display hints only. Separate provider identities remain separate accounts. Keep the verified bootstrap procedure for emergency recovery.
+For upgrades, apply all pending D1 migrations before deploying the new Worker. Existing administrators retain their roles. Their next dashboard load renews any still-valid short session. A session that already expired requires a fresh login.
 
 ## 4. Production acceptance
 

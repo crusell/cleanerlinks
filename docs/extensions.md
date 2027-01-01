@@ -6,6 +6,10 @@ The complete current URL is passed through a fragment to the management tab. Fra
 
 Download and extract the [Chrome and Edge archive](https://github.com/crusell/cleanerlinks/raw/refs/heads/main/downloads/CleanerLinks-Chromium.zip) or [Safari source archive](https://github.com/crusell/cleanerlinks/raw/refs/heads/main/downloads/CleanerLinks-Safari.zip). Both contain the same web extension and standalone installation instructions.
 
+## Staying signed in
+
+The extension uses the dashboard session in the same browser profile. Sign in once per profile. Closing Chrome, Edge or Safari normally preserves the session. Approved sessions last a year and are renewed on dashboard visits, at most once a day. Clearing site data, private browsing, an expiry after prolonged inactivity, administrator revocation or signing out can require another login. The extension stores no access token.
+
 ## Chrome and Edge
 
 1. Open chrome://extensions or edge://extensions and enable Developer mode.

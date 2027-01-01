@@ -1,4 +1,13 @@
-import { auth, check, digest, random, cookie, read } from "./auth.js";
+import {
+  SESSION_SECONDS,
+  createSession,
+  auth,
+  check,
+  digest,
+  random,
+  cookie,
+  read,
+} from "./auth.js";
 import { normalize } from "./link.js";
 const json = Response.json.bind(Response);
 const enc = (s) => new TextEncoder().encode(s);
@@ -130,19 +139,111 @@ async function route(r, e) {
     (bearer ? "api:" : "") + (bearer || read(r, "session") || ""),
   );
   const me = await q(
-    "SELECT users.* FROM users JOIN sessions ON users.id=uid WHERE hash=? AND kind=? AND expires>unixepoch() AND role IN ('admin','member')",
+    "SELECT users.*,sessions.expires AS sessionExpiry FROM users JOIN sessions ON users.id=uid WHERE hash=? AND kind=? AND expires>unixepoch() AND role IN ('admin','member')",
     token,
     bearer ? "api" : "session",
   ).first();
-  if (p === "/api/me" && get)
-    return json({
-      me,
-      domains,
-      providers: Object.keys(JSON.parse(e.PROVIDERS || "{}")),
-    });
+  if (
+    !bearer &&
+    !me &&
+    read(r, "session") &&
+    ((p === "/api/me" && get) || (p === "/api/setup" && post))
+  ) {
+    const pending = await q(
+      "SELECT users.id,issuer,subject,expires FROM sessions JOIN users ON users.id=uid WHERE hash=? AND kind='pending' AND expires>unixepoch() AND role='pending'",
+      token,
+    ).first();
+    if (pending) {
+      // Only a writer in the deployment's D1 console can insert a proof.
+      // Neither the cookie nor its stored digest appears in the console command.
+      const challenge = await digest("setup:" + token);
+      if (post) {
+        const updated = await q(
+          "UPDATE users SET role='admin' WHERE id=? AND role='pending' AND NOT EXISTS(SELECT 1 FROM users WHERE role='admin') AND EXISTS(SELECT 1 FROM setup_proofs WHERE uid=users.id AND challenge=? AND expires>unixepoch()) AND EXISTS(SELECT 1 FROM sessions WHERE hash=? AND uid=users.id AND kind='pending' AND expires>unixepoch()) RETURNING id",
+          pending.id,
+          challenge,
+          token,
+        ).first();
+        check(
+          updated,
+          403,
+          "Proof not found. Run the command in this installation’s D1 console, or sign in again if the challenge expired.",
+        );
+        await e.DB.batch([
+          q("DELETE FROM setup_proofs"),
+          q("DELETE FROM sessions WHERE uid=? AND kind='pending'", pending.id),
+        ]);
+        const key = await createSession(q, pending.id);
+        return new Response(null, {
+          headers: { "set-cookie": cookie("session", key, SESSION_SECONDS) },
+        });
+      }
+      const existing = await q(
+        "SELECT 1 FROM users WHERE role='admin' LIMIT 1",
+      ).first();
+      const command = existing
+        ? null
+        : "INSERT INTO setup_proofs(challenge,uid,expires) SELECT '" +
+          challenge +
+          "'," +
+          pending.id +
+          "," +
+          pending.expires +
+          " WHERE unixepoch()<" +
+          pending.expires +
+          " AND NOT EXISTS(SELECT 1 FROM users WHERE role='admin') ON CONFLICT DO NOTHING;";
+      return json({
+        me: null,
+        pending: { ...pending, command },
+        domains,
+        providers: Object.keys(JSON.parse(e.PROVIDERS || "{}")),
+      });
+    }
+  }
+  if (p === "/api/me" && get) {
+    const headers = {};
+    if (
+      me &&
+      !bearer &&
+      me.sessionExpiry < Date.now() / 1000 + SESSION_SECONDS - 86400
+    ) {
+      const refreshed = await q(
+        "UPDATE sessions SET expires=unixepoch()+? WHERE hash=? AND kind='session' AND expires>unixepoch() RETURNING uid",
+        SESSION_SECONDS,
+        token,
+      ).first();
+      check(refreshed, 401, "Please sign in");
+      headers["set-cookie"] = cookie(
+        "session",
+        read(r, "session"),
+        SESSION_SECONDS,
+      );
+    }
+    if (me) delete me.sessionExpiry;
+    return json(
+      {
+        me,
+        domains,
+        providers: Object.keys(JSON.parse(e.PROVIDERS || "{}")),
+        ...(me?.role === "admin" && !bearer
+          ? {
+              setup: {
+                passwords: !!e.PEPPER,
+                analytics: !!(e.ACCOUNT_ID && e.ANALYTICS_TOKEN),
+              },
+            }
+          : {}),
+      },
+      { headers },
+    );
+  }
   check(me, 401, "Please sign in");
   const admin = me.role === "admin",
     uid = me.id;
+  if (p === "/api/welcome" && post && !bearer) {
+    await q("UPDATE users SET welcomed=1 WHERE id=?", uid).run();
+    return json({});
+  }
   if (p === "/api/logout" && post) {
     await q("DELETE FROM sessions WHERE hash=?", token).run();
     return new Response(null, {
@@ -192,9 +293,20 @@ async function route(r, e) {
   if (!match[1] && get) {
     const page = Number(u.searchParams.get("page") || 0);
     check(Number.isSafeInteger(page) && page >= 0);
+    const statuses = new Map([
+      ["", "1"],
+      ["active", "active=1 AND (expires IS NULL OR expires>unixepoch())"],
+      ["paused", "active=0"],
+      ["expired", "expires<=unixepoch()"],
+      ["protected", "password IS NOT NULL"],
+    ]);
+    const filter = statuses.get(u.searchParams.get("status") || "");
+    check(filter);
     return json(
       await rows(
-        "SELECT id,uid,domain,slug,url,description,active,expires,created,password IS NOT NULL AS protected FROM links l WHERE (uid=? OR ?) AND instr(lower(slug||url||description),lower(?)) ORDER BY id DESC LIMIT 50 OFFSET ?",
+        "SELECT id,uid,domain,slug,url,description,active,expires,created,password IS NOT NULL AS protected FROM links l WHERE (" +
+          filter +
+          ") AND (uid=? OR ?) AND instr(lower(slug||url||description),lower(?)) ORDER BY id DESC LIMIT 50 OFFSET ?",
         uid,
         all,
         u.searchParams.get("q") || "",

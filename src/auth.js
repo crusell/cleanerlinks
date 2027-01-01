@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify, base64url } from "jose";
+export const SESSION_SECONDS = 365 * 86400;
 export const random = () =>
   base64url.encode(crypto.getRandomValues(new Uint8Array(32)));
 export const digest = async (s) =>
@@ -137,20 +138,25 @@ export async function auth(r, e, u, q) {
     p.sub,
     String(p.email || p.name || p.sub).slice(0, 200),
   ).first();
-  if (!["admin", "member"].includes(user.role))
-    return new Response(
-      "Access requires approval. Account #" +
-        user.id +
-        " • Subject " +
-        user.subject,
-      { status: 403 },
-    );
+  check(
+    user.role !== "blocked",
+    403,
+    "Contact your administrator about access.",
+  );
+  const pending = user.role === "pending";
+  const key = await createSession(q, user.id, pending);
+  return go("/", cookie("session", key, pending ? 600 : SESSION_SECONDS));
+}
+
+export async function createSession(q, uid, pending = false) {
   const key = random();
   await q("DELETE FROM sessions WHERE expires<=unixepoch()").run();
   await q(
-    "INSERT INTO sessions(hash,uid,expires) VALUES(?,?,unixepoch()+28800)",
+    "INSERT INTO sessions(hash,uid,expires,kind) VALUES(?,?,unixepoch()+?,?)",
     await digest(key),
-    user.id,
+    uid,
+    pending ? 600 : SESSION_SECONDS,
+    pending ? "pending" : "session",
   ).run();
-  return go("/", cookie("session", key, 28800));
+  return key;
 }

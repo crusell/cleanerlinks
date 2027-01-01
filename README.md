@@ -20,6 +20,10 @@ Extract the ZIP and follow its README. Enter your own HTTPS dashboard origin in 
 
 This is an independent implementation. It intentionally omits public registration, local passwords, anonymous shortening and theme plugins. Kutt API clients require adaptation. Safari packaging requires Xcode. Treat this first release as a staging candidate until your real identity providers, zone settings, analytics and exported links have passed acceptance testing.
 
+## First sign-in
+
+Open the management hostname to start the setup guide. Sign in with your identity provider, run the verification statement from your own browser in your Cloudflare D1 console and select **Verify ownership**. The first administrator must demonstrate database access. Future accounts require approval under People. See [installation and upgrades](docs/deploy.md).
+
 ## Architecture
 
 | Request             | Handling                                                                                    |

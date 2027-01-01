@@ -39,6 +39,8 @@ let browser;
 try {
   const db = await mf.getD1Database("DB");
   await db.exec(readFileSync("migrations/0001.sql", "utf8"));
+  for (const sql of readFileSync("migrations/0002.sql", "utf8").split(";"))
+    if (sql.trim()) await db.prepare(sql).run();
   await db.exec("INSERT INTO users(id,role) VALUES(1,'admin')");
   const session = random();
   await db
@@ -104,6 +106,9 @@ try {
     });
     await route.fulfill({
       status: resp.status,
+      headers: resp.headers.has("set-cookie")
+        ? { "set-cookie": resp.headers.get("set-cookie") }
+        : {},
       body: await resp.text(),
       contentType: "application/json",
     });
@@ -118,8 +123,47 @@ try {
     ),
     true,
   );
+  const renewed = (await page.context().cookies(admin)).find(
+    (c) => c.name === "__Host-session",
+  );
+  assert.ok(
+    renewed.httpOnly &&
+      renewed.secure &&
+      renewed.expires > Date.now() / 1000 + 364 * 86400,
+  );
+  await page.selectOption("#filter", "protected");
+  await page
+    .getByText("https://example.org/", { exact: true })
+    .waitFor({ state: "detached" });
+  await page.getByText("Protected", { exact: true }).last().waitFor();
+  await page.selectOption("#filter", "");
+  await page.getByText("https://example.org/", { exact: true }).waitFor();
+  {
+    await page.setViewportSize({ width: 1320, height: 920 });
+
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.getByRole("button", { name: "New link" }).click();
+
+    await page.getByRole("textbox", { name: "Destination" }).waitFor();
+    await page.getByRole("button", { name: "Close" }).click();
+  }
+  await page.getByText("Got it", { exact: true }).click();
+  await page.locator("#welcome").waitFor({ state: "detached" });
+  await page.reload();
   await page.getByText("People", { exact: true }).click();
+  assert.equal(await page.locator("#welcome").count(), 0);
   await page.getByText("People", { exact: true }).last().waitFor();
+  await db.exec("UPDATE users SET role='pending' WHERE id=1");
+  await db.exec(
+    "UPDATE sessions SET kind='pending',expires=unixepoch()+600 WHERE uid=1",
+  );
+  await page.reload();
+  const sql = await page.getByText(/^INSERT INTO setup_proofs/).innerText();
+  assert.match(sql, /^INSERT INTO setup_proofs/);
+  await db.prepare(sql).run();
+  await page.getByRole("button", { name: "Verify ownership" }).click();
+  await page.getByRole("button", { name: "People" }).waitFor();
+  console.log("First-admin browser verification passed");
   assert.deepEqual(errors, []);
   console.log("Mobile dashboard, extension draft and link creation passed");
 } finally {

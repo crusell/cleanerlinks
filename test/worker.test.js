@@ -7,6 +7,7 @@ import { digest, random } from "../src/auth.js";
 import { normalize } from "../src/link.js";
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync("migrations/0001.sql", "utf8"));
+db.exec(readFileSync("migrations/0002.sql", "utf8"));
 const DB = {
   prepare(sql) {
     const stmt = db.prepare(sql);
@@ -16,7 +17,7 @@ const DB = {
         args = values;
         return this;
       },
-      first: () => stmt.get(...args),
+      first: () => stmt.get(...args) ?? null,
       all: () => ({ results: stmt.all(...args) }),
       run: () => stmt.run(...args),
     };
@@ -165,7 +166,20 @@ test("OIDC binds state, PKCE and signed claims, requires approval and prevents r
     assert.equal((await callback()).status, 403);
     return result;
   }
-  assert.equal((await login()).status, 403);
+  const waiting = await login();
+  assert.equal(waiting.status, 302);
+  const pendingCookie = waiting.headers
+    .get("set-cookie")
+    .split(";")[0]
+    .split("=")[1];
+  const pending = await (
+    await api("me", "GET", undefined, pendingCookie)
+  ).json();
+  assert.equal(pending.pending.command, null);
+  assert.equal(
+    (await api("links", "GET", undefined, pendingCookie)).status,
+    401,
+  );
   db.exec("UPDATE users SET role='member' WHERE subject='u1'");
   audience = ["client", "other"];
   assert.equal((await login()).status, 403);
@@ -179,4 +193,82 @@ test("OIDC binds state, PKCE and signed claims, requires approval and prevents r
     result.headers.get("set-cookie"),
     /^__Host-session=.*Secure; HttpOnly; SameSite=Lax/,
   );
+});
+test("first admin requires a live, single-use, browser-bound D1 proof", async () => {
+  db.exec(
+    "UPDATE users SET role='member'; INSERT INTO users(id,role) VALUES(50,'pending'),(51,'pending')",
+  );
+  const seed = async (uid) => {
+    const key = random();
+    db.prepare(
+      "INSERT INTO sessions VALUES(?,?,unixepoch()+600,'pending')",
+    ).run(await digest(key), uid);
+    return key;
+  };
+  const command = async (key) =>
+    (await (await api("me", "GET", undefined, key)).json()).pending.command;
+  const verify = (key) => api("setup", "POST", undefined, key);
+  const first = await seed(50),
+    second = await seed(51),
+    another = await seed(50),
+    expired = await seed(51);
+  assert.equal((await verify(first)).status, 403);
+  db.exec(await command(expired));
+  db.prepare("UPDATE sessions SET expires=0 WHERE hash=?").run(
+    await digest(expired),
+  );
+  assert.equal((await verify(expired)).status, 401);
+  db.exec(await command(first));
+  assert.equal((await verify(another)).status, 403);
+  assert.equal((await verify(second)).status, 403);
+  db.exec(await command(second));
+  const result = await verify(first);
+  assert.equal(result.status, 200);
+  const key = result.headers.get("set-cookie").split(";")[0].split("=")[1];
+  assert.notEqual(key, first);
+  assert.equal((await verify(first)).status, 401);
+  assert.equal((await verify(second)).status, 403);
+  assert.equal(await command(second), null);
+  assert.equal((await api("users", "GET", undefined, key)).status, 200);
+  assert.equal((await api("welcome", "POST", undefined, key)).status, 200);
+  assert.equal(
+    (await (await api("me", "GET", undefined, key)).json()).me.welcomed,
+    1,
+  );
+});
+test("approved sessions upgrade, survive months, renew, and respect logout and expiry", async () => {
+  const key = random(),
+    hash = await digest(key);
+  db.prepare(
+    "INSERT INTO sessions VALUES(?,2,unixepoch()+3600,'session')",
+  ).run(hash);
+  const open = () => api("me", "GET", undefined, key);
+  const upgraded = await open();
+  assert.match(
+    upgraded.headers.get("set-cookie"),
+    /Secure; HttpOnly; SameSite=Lax; Path=\/; Max-Age=31536000/,
+  );
+  assert.equal((await open()).headers.get("set-cookie"), null);
+  db.prepare("UPDATE sessions SET expires=expires-180*86400 WHERE hash=?").run(
+    hash,
+  );
+  const back = await open();
+  assert.equal((await back.json()).me.id, 2);
+  assert.match(back.headers.get("set-cookie"), /Max-Age=31536000/);
+  assert.ok(
+    db
+      .prepare(
+        "SELECT expires-unixepoch() AS remaining FROM sessions WHERE hash=?",
+      )
+      .get(hash).remaining >
+      364 * 86400,
+  );
+  await api("logout", "POST", undefined, key);
+  assert.equal((await (await open()).json()).me, null);
+  db.prepare("INSERT INTO sessions VALUES(?,2,unixepoch()-1,'session')").run(
+    hash,
+  );
+  const stale = await open();
+  assert.equal(stale.headers.has("set-cookie"), false);
+  assert.equal((await stale.json()).me, null);
 });

@@ -1,0 +1,6 @@
+ALTER TABLE users ADD COLUMN welcomed INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE setup_proofs (
+  challenge TEXT PRIMARY KEY,
+  uid INTEGER NOT NULL REFERENCES users(id),
+  expires INTEGER NOT NULL
+);
